@@ -2,19 +2,25 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
+import { LayoutDashboard, Radar, Swords, Store, LineChart, Settings, ChevronDown } from 'lucide-react';
 import CommandPalette, { PALETTE_EVENT } from './CommandPalette';
-import { ArrowRight } from 'lucide-react';
 
-const MENU = [
-  { href: '/', label: '대시보드' },
-  { href: '/own', label: '우리 시설 노출' },
-  { href: '/competitor', label: '경쟁시설 가격' },
-  { href: '/channels', label: '채널 분석' },
-  { href: '/history', label: '가격 변동' },
-  { href: '/settings', label: '설정' },
+export const NAV = [
+  { section: '모니터링', items: [
+    { href: '/', label: '대시보드', icon: LayoutDashboard },
+    { href: '/own', label: '우리 시설 노출', icon: Radar },
+    { href: '/competitor', label: '경쟁시설 가격', icon: Swords },
+  ] },
+  { section: '분석', items: [
+    { href: '/channels', label: '판매채널 분석', icon: Store },
+    { href: '/history', label: '가격 변동 이력', icon: LineChart },
+  ] },
+  { section: '워크스페이스', items: [
+    { href: '/settings', label: '모니터링 설정', icon: Settings },
+  ] },
 ];
 
-/** 상단 내비게이션 바 */
+/** 왼쪽 사이드바 (컴팩트 내비게이션) */
 export default function Sidebar() {
   const path = usePathname();
   const router = useRouter();
@@ -24,18 +30,20 @@ export default function Sidebar() {
     else router.push(p);
   }, [path, router]);
   return (
-    <header className="topnav">
-      <div className="topnav-in">
-        <Link href="/" className="logo"><span className="mark">▲</span>레저모니터<span className="slash">/</span><span className="org">비발디파크</span></Link>
-        <nav>
-          {MENU.map((m) => {
+    <aside className="side">
+      <div className="ws"><span className="ws-logo">L</span><span className="ws-name">비발디파크 레저영업</span><ChevronDown size={13} /></div>
+      <CommandPalette go={go} />
+      {NAV.map((g) => (
+        <div key={g.section} className="side-group">
+          <div className="side-h">{g.section}</div>
+          {g.items.map((m) => {
             const on = m.href === '/' ? path === '/' : path.startsWith(m.href);
-            return <Link key={m.href} href={m.href} className={on ? 'on' : ''}>{m.label}</Link>;
+            const Icon = m.icon;
+            return <Link key={m.href} href={m.href} className={`side-a ${on ? 'on' : ''}`}><Icon size={15} />{m.label}</Link>;
           })}
-        </nav>
-        <CommandPalette go={go} />
-        <Link href="/own" className="btn primary sm">노출 검색 <ArrowRight size={13} /></Link>
-      </div>
-    </header>
+        </div>
+      ))}
+      <div className="side-foot"><span className="dot" />수집 상태는 설정에서 확인</div>
+    </aside>
   );
 }

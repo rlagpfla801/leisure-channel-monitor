@@ -51,7 +51,7 @@ export default function CommandPalette({ go }: { go: (path: string, q?: string) 
   return (
     <>
       <button className="cmdk-trigger" onClick={() => setOpen(true)} aria-label="통합 검색 열기">
-        <Search size={14} /><span>시설·상품·메뉴 검색</span><kbd>⌘K</kbd>
+        <Search size={14} /><span>검색</span><kbd>⌘K</kbd>
       </button>
       {open && (
         <div className="cmdk-back" onMouseDown={() => setOpen(false)}>

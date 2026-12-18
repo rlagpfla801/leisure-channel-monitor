@@ -12,6 +12,8 @@ import type { FacilitySearchResult } from '@/lib/search';
 import ListingTable from '../ListingTable';
 import { PALETTE_EVENT } from '../CommandPalette';
 import SearchStatus from '../SearchStatus';
+import InsightPanel from '../InsightPanel';
+import { ownInsights } from '@/lib/insights';
 import { ChannelPriceChart, HistoryChart } from '../charts';
 import { SampleBanner, Stat } from '../ui';
 
@@ -129,6 +131,8 @@ export default function OwnView({ targets: initialTargets, history, liveReady }:
             <Stat label="채널별 가격 편차" value={won(stats.stdev)} hint={`최고-최저 ${won(stats.spread)}`} />
             <Stat label="공급 이후 신규 노출 채널" value={`${newCh.length}개`} hint={newCh.map(channelName).join(', ') || '없음'} />
           </div>
+
+          <InsightPanel className="mt" items={ownInsights(confirmed, supplyPrice, form.supplyChannel, newCh)} />
 
           <div className="card mt">
             <h2>채널별 노출 비교 <span className="sub">확인된 노출 · 채널별 최저가 · 공급가 미만은 붉게 표시</span></h2>

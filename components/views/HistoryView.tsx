@@ -15,11 +15,14 @@ export default function HistoryView({ listings, history, liveReady }: AllData) {
   const [opt, setOpt] = useState('');
   const [channels, setChannels] = useState<ChannelId[]>([]);
   const [dir, setDir] = useState<'' | 'down' | 'up'>('');
+  const [range, setRange] = useState(14);
 
   const fl = listings.filter((l) => l.facility === facility);
   const optionKeys = [...new Set(fl.map((l) => l.optionKey))];
   const ids = new Set(fl.filter((l) => !opt || l.optionKey === opt).map((l) => l.id));
-  const h = history.filter((p) => ids.has(p.listingId) && (!channels.length || channels.includes(p.channel)));
+  const latestTs = history.reduce((m, p) => (p.collectedAt > m ? p.collectedAt : m), '');
+  const since = latestTs ? new Date(new Date(latestTs).getTime() - (range - 1) * 86400_000).toISOString().slice(0, 10) : '';
+  const h = history.filter((p) => ids.has(p.listingId) && (!channels.length || channels.includes(p.channel)) && p.collectedAt.slice(0, 10) >= since);
   const series = useMemo(() => dailySeries(h), [h]);
   const shown = channels.length ? channels : series.channels.slice(0, 6);
   const lmap = new Map(listings.map((l) => [l.id, l]));
@@ -43,7 +46,8 @@ export default function HistoryView({ listings, history, liveReady }: AllData) {
         </div>
       </div>
       <div className="card mt">
-        <h2>일자별 최저가 추이 <span className="sub">{channels.length ? '선택 채널' : '상위 6개 채널'} · 채널별 하루 최저가</span></h2>
+        <h2>일자별 최저가 추이 <span className="sub">{channels.length ? '선택 채널' : '상위 6개 채널'} · 채널별 하루 최저가</span>
+          <span className="seg">{[7, 14, 30].map((d) => <button key={d} className={range === d ? 'on' : ''} onClick={() => setRange(d)}>{d}일</button>)}</span></h2>
         {series.data.length ? <HistoryChart data={series.data} channels={shown} height={340} /> : <div className="empty">이력이 없습니다.</div>}
       </div>
       <div className="grid g2 mt">

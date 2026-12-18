@@ -7,6 +7,8 @@ import { discountRate } from '@/lib/matching';
 import { dateOnly, won } from '@/lib/format';
 import type { AllData } from '@/lib/server-data';
 import { PairBarChart } from '../charts';
+import InsightPanel from '../InsightPanel';
+import { dashboardInsights } from '@/lib/insights';
 import { OriginBadge, SampleBanner, Stat } from '../ui';
 
 export const SPECIAL_DISCOUNT = 30; // 정상가 대비 30% 이상 할인 = 특가
@@ -27,27 +29,13 @@ export default function DashboardView({ listings, history, targets, settings, st
 
   return (
     <>
-      <section className="hero">
-        <div>
-          <span className="eyebrow-tag">LIVE MONITOR</span>
-          <h1>우리 상품이 어디서, 얼마에<br />팔리고 있는지 한눈에.</h1>
-          <p>특가 공급 상품의 재판매 노출과 경쟁시설의 채널별 가격·옵션을 매일 수집해 비교합니다.</p>
-          <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-            <Link href="/own" className="btn primary"><Radar size={15} />우리 상품 노출 검색</Link>
-            <Link href="/competitor" className="btn">경쟁시설 검색</Link>
-          </div>
+      <div className="topbar">
+        <div><h1>대시보드</h1><p>레저시설 온라인 판매채널 · 특가 현황 요약</p></div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Link href="/competitor" className="btn">경쟁시설 검색</Link>
+          <Link href="/own" className="btn primary"><Radar size={14} />우리 상품 노출 검색</Link>
         </div>
-        <div className="terminal">
-          <div className="term-bar"><i /><i /><i /><span>monitor — zsh</span></div>
-          <pre>{`$ monitor --facility 비발디파크 --channel all
-> 채널 ${settings.enabledChannels.length}개 · 시설 ${facilities.size}개 스캔
-> 판매 중 상품 ......... ${onSale.length}건
-> 비발디파크 노출 ...... ${ownListings.length}건
-> 경쟁시설 특가 ........ ${specials.length}건
-> 최저가 ............... ${won(minL?.price)}
-`}<span className="cursor">█</span></pre>
-        </div>
-      </section>
+      </div>
       <SampleBanner show={hasSample && !liveReady} />
 
       <div className="grid g6">
@@ -58,6 +46,8 @@ export default function DashboardView({ listings, history, targets, settings, st
         <Stat icon={<Tag size={14} />} label="경쟁시설 특가 상품" value={`${specials.length}건`} hint={`정상가 대비 ${SPECIAL_DISCOUNT}%↑ 할인 또는 '특가' 표기`} />
         <Stat icon={<BadgeDollarSign size={14} />} label="최저 판매가격" value={won(minL?.price)} hint={minL ? `${minL.facility} · ${channelName(minL.channel)}` : '-'} />
       </div>
+
+      <InsightPanel className="mt" items={dashboardInsights(listings, history, targets, settings.facilities)} />
 
       <div className="grid g2 mt">
         <div className="card">

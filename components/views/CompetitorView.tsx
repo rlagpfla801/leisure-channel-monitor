@@ -8,6 +8,8 @@ import type { FacilitySearchResult } from '@/lib/search';
 import ListingTable from '../ListingTable';
 import { PALETTE_EVENT } from '../CommandPalette';
 import SearchStatus from '../SearchStatus';
+import InsightPanel from '../InsightPanel';
+import { competitorInsights } from '@/lib/insights';
 import { ChannelPriceChart, HistoryChart, PairBarChart, SingleBarChart } from '../charts';
 import { SampleBanner, Stat } from '../ui';
 
@@ -85,6 +87,7 @@ export default function CompetitorView({ listings, history, settings, liveReady 
             <Stat label="판매 채널 수" value={`${chans.length}개`} />
             <Stat label="옵션 종류" value={`${opts.length}개`} hint="권종·연령·이용일·인원 조합" />
           </div>
+          <InsightPanel className="mt" items={competitorInsights(q, rows)} />
           <div className="grid g2 mt">
             <div className="card"><h2>채널별 최저가 <span className="sub">점선 = 전체 평균가</span></h2>
               <ChannelPriceChart data={chans.map((c) => ({ name: c.name, min: c.min }))} refPrice={stats.avg} refLabel="평균" /></div>
