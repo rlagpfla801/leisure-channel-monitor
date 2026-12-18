@@ -12,6 +12,10 @@ export interface RawItem {
   externalId?: string | null;
   /** 가격이 요약문 추출 등 불확실한 값이면 true → 항상 '추정' */
   forceEstimated?: boolean;
+  /** 검색 요약문 (관련도 판정용) */
+  snippet?: string;
+  /** 공개 판매 페이지라 직접 확인 가능한지 */
+  verifiable?: boolean;
 }
 
 export interface Collector {

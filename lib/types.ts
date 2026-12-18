@@ -53,6 +53,8 @@ export interface Listing {
   origin: DataOrigin;
   externalId?: string | null;  // 채널 측 상품 ID
   dedupKey: string;            // 중복 노출 판별 키
+  /** 가격 근거: page=판매 페이지에서 확인, snippet=검색 요약문 추정, robots_blocked=사이트가 자동 확인 불허, no_data/failed=페이지 확인 실패, api=채널 공식 API */
+  verification?: 'api' | 'page' | 'snippet' | 'robots_blocked' | 'no_data' | 'failed' | null;
 }
 
 export interface PricePoint {

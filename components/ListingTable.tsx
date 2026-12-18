@@ -8,6 +8,19 @@ import { crossChannelKey } from '@/lib/matching';
 import type { ChannelId, Listing } from '@/lib/types';
 import { MatchBadge, OriginBadge, SaleLink, StatusBadge, Thumb } from './ui';
 
+const VERIFY_LABEL: Record<string, string> = {
+  page: '판매 페이지에서 가격 확인', api: '채널 공식 API', snippet: '검색 요약문 가격',
+  robots_blocked: '사이트가 자동 확인 불허', no_data: '페이지에 가격 정보 없음', failed: '페이지 확인 실패',
+};
+const VERIFY_TIP: Record<string, string> = {
+  page: '공개 상품 페이지의 구조화 데이터(JSON-LD·메타 태그)에서 판매가를 읽었습니다.',
+  api: '채널 공식 API가 준 판매가입니다.',
+  snippet: '블로그·카페·웹 검색 요약문에 적힌 금액입니다. 링크에서 확인이 필요합니다.',
+  robots_blocked: '이 사이트의 robots.txt가 자동 조회를 허용하지 않아 페이지를 열지 않았습니다. 가격은 검색 요약문 기준입니다.',
+  no_data: '페이지를 열었지만 가격 정보를 찾지 못했습니다. 가격은 검색 요약문 기준입니다.',
+  failed: '페이지를 열지 못했습니다(로그인 필요·시간 초과 등). 가격은 검색 요약문 기준입니다.',
+};
+
 type Sort = 'price_asc' | 'price_desc' | 'latest' | 'channel' | 'discount';
 
 export interface ListingTableProps {
@@ -177,7 +190,7 @@ export default function ListingTable({ rows, supplyPrice, showFacility = true, s
                   <td className="small">{optionLabel(r.options)}</td>
                   {showPeriod && <td className="small">{r.usagePeriod ?? <span className="muted">-</span>}<div className="muted">{r.conditions ?? ''}</div></td>}
                   <td className="small">{r.seller ?? <span className="muted">-</span>}</td>
-                  <td><MatchBadge type={r.matchType} score={r.matchScore} /></td>
+                  <td><MatchBadge type={r.matchType} score={r.matchScore} />{r.verification && VERIFY_LABEL[r.verification] && <div className="verify-note" title={VERIFY_TIP[r.verification]}>{VERIFY_LABEL[r.verification]}</div>}</td>
                   <td><StatusBadge status={r.status} /></td>
                   <td className="small" style={{ whiteSpace: 'nowrap' }}>{dateTime(r.collectedAt)}</td>
                   <td><SaleLink href={r.url} /></td>

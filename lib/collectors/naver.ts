@@ -27,15 +27,32 @@ interface HubItem {
 
 const strip = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
-/** 요약문에서 가격(원) 추출: 1,000원 ~ 1,000,000원 범위만 */
-export function extractPrices(text: string): number[] {
-  const out: number[] = [];
+const NOT_TICKET = /주차|숙박|객실|룸|렌탈|대여|강습|셔틀|배송|택배|식사|식권|조식|락커|보증금|포인트|적립|쿠폰|수수료|구독|월\s*$/;
+const ORIGINAL = /정가|정상가|원가|소비자가|현장가|현장\s*판매가|매표소/;
+
+/**
+ * 요약문에서 가격(원) 추출 (1,000원 ~ 1,000,000원)
+ *  - 바로 앞에 주차·숙박·렌탈·배송비 등이 붙은 금액은 티켓 가격이 아니므로 제외
+ *  - 정가·정상가·현장가로 표시된 금액은 정상가로 분리
+ *  - 판매가는 처음 나온 금액 (대인 가격이 보통 먼저 나옴)
+ */
+export function extractPrices(text: string): { price: number | null; original: number | null } {
+  let price: number | null = null;
+  let original: number | null = null;
   for (const m of text.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*원/g)) {
     const n = Number(m[1].replace(/,/g, ''));
-    if (n >= 1000 && n <= 1_000_000) out.push(n);
+    if (n < 1000 || n > 1_000_000) continue;
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 12), m.index ?? 0);
+    if (NOT_TICKET.test(before)) continue;
+    if (ORIGINAL.test(before)) { original = Math.max(original ?? 0, n); continue; }
+    if (price == null) price = n;
   }
-  return out;
+  if (price != null && original != null && original <= price) original = null;
+  return { price, original };
 }
+
+/** 검색·목록 페이지가 아닌 상품 상세 페이지 링크인지 */
+const isProductPage = (url: string) => !/search|query=|keyword=|kwd=|\/list|category/i.test(url);
 
 /** 본문에 채널명이 언급되면 그 채널, 아니면 기타 */
 function channelFromText(text: string): ChannelId {
@@ -72,16 +89,18 @@ export const naverCollector: Collector = {
         for (const it of json.items ?? []) {
           const title = strip(it.title);
           const desc = strip(it.description ?? '');
-          const prices = extractPrices(`${title} ${desc}`);
-          if (!prices.length) continue; // 가격 언급이 없으면 모니터링 대상 아님
-          const price = Math.min(...prices);
-          const max = Math.max(...prices);
           const byUrl = resolveChannelFromUrl(it.link);
+          const verifiable = Boolean(byUrl) && isProductPage(it.link);
+          const { price, original } = extractPrices(`${title} ${desc}`);
+          // 가격 언급이 없으면 제외. 단 판매 페이지 링크는 페이지에서 가격을 확인하므로 유지
+          if (price == null && !verifiable) continue;
           out.push({
             channel: byUrl ?? channelFromText(`${title} ${desc}`),
             title,
-            price,
-            originalPrice: max > price ? max : null,
+            price: price ?? 0,
+            originalPrice: original,
+            snippet: desc,
+            verifiable,
             imageUrl: null,
             url: it.link,
             seller: it.bloggername || it.cafename || (byUrl ? null : ep.label),

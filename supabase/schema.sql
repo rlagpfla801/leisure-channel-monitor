@@ -65,8 +65,10 @@ create table if not exists listings (
   match_score     smallint not null default 0,
   origin          text not null default 'live' check (origin in ('live','sample')),
   external_id     text,
-  dedup_key       text not null
+  dedup_key       text not null,
+  verification    text                         -- page | snippet | robots_blocked | no_data | failed | api
 );
+alter table listings add column if not exists verification text;
 create index if not exists listings_facility_idx on listings (facility);
 create index if not exists listings_channel_idx  on listings (channel);
 create index if not exists listings_option_idx   on listings (facility, option_key);

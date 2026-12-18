@@ -37,13 +37,13 @@ const toRow = (l: Listing) => ({
   id: l.id, facility: l.facility, channel: l.channel, title: l.title, price: l.price, original_price: l.originalPrice ?? null,
   options: l.options, option_key: l.optionKey, usage_period: l.usagePeriod ?? null, conditions: l.conditions ?? null,
   image_url: l.imageUrl ?? null, url: l.url, seller: l.seller ?? null, collected_at: l.collectedAt, status: l.status,
-  match_type: l.matchType, match_score: l.matchScore, origin: l.origin, external_id: l.externalId ?? null, dedup_key: l.dedupKey,
+  match_type: l.matchType, match_score: l.matchScore, origin: l.origin, external_id: l.externalId ?? null, dedup_key: l.dedupKey, verification: l.verification ?? null,
 });
 const fromRow = (r: any): Listing => ({
   id: r.id, facility: r.facility, channel: r.channel, title: r.title, price: r.price, originalPrice: r.original_price,
   options: r.options ?? {}, optionKey: r.option_key, usagePeriod: r.usage_period, conditions: r.conditions,
   imageUrl: r.image_url, url: r.url, seller: r.seller, collectedAt: r.collected_at, status: r.status,
-  matchType: r.match_type, matchScore: r.match_score, origin: r.origin, externalId: r.external_id, dedupKey: r.dedup_key,
+  matchType: r.match_type, matchScore: r.match_score, origin: r.origin, externalId: r.external_id, dedupKey: r.dedup_key, verification: r.verification ?? null,
 });
 
 // ── 공개 API ──────────────────────────────────────────────
