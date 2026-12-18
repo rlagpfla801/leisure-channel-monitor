@@ -2,7 +2,11 @@ import { anyCollectorReady, collectorStatuses } from './collectors';
 import { getHistory, getListings, getSettings, getTargets, supabaseEnabled } from './store';
 
 export async function loadAll() {
-  const [listings, history, targets, settings] = await Promise.all([getListings(), getHistory(), getTargets(), getSettings()]);
+  const [allListings, allHistory, targets, settings] = await Promise.all([getListings(), getHistory(), getTargets(), getSettings()]);
+  // 수집 API가 연결되면 샘플 데이터는 숨기고 실제 수집분만 보여줍니다 (숫자가 섞이지 않도록)
+  const live = anyCollectorReady();
+  const listings = live ? allListings.filter((l) => l.origin === 'live') : allListings;
+  const history = live ? allHistory.filter((h) => h.origin === 'live') : allHistory;
   return {
     listings, history, targets, settings,
     statuses: collectorStatuses(),
