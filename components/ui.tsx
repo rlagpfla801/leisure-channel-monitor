@@ -58,3 +58,9 @@ export function SampleBanner({ show, text }: { show: boolean; text?: string }) {
     </div>
   );
 }
+
+export function CollectBadge({ state }: { state: 'ready' | 'pending' | 'unavailable' }) {
+  if (state === 'ready') return <span className="badge b-on">수집 중</span>;
+  if (state === 'pending') return <span className="badge b-pending" title="API 키를 넣으면 수집이 시작됩니다">연결 필요</span>;
+  return <span className="badge b-off" title="공개 API가 없어 자동 수집할 수 없는 채널">수집 불가</span>;
+}

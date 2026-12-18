@@ -13,16 +13,17 @@ export const COLLECTORS: Collector[] = [naverCollector, elevenstCollector, coupa
 export function collectorStatuses(): CollectorStatus[] {
   return CHANNELS.map((c) => {
     if (c.method === 'unavailable') {
-      return { channel: c.id, method: c.method, ready: false, message: `수집 불가 – ${c.note ?? '허용된 수집 경로 없음'}` };
+      return { channel: c.id, method: c.method, ready: false, state: 'unavailable', message: `공개 API가 없어 자동 수집 불가 (${c.note ?? '허용된 수집 경로 없음'})` };
     }
     const direct = COLLECTORS.find((col) => col.channels.includes(c.id) && col.method !== 'naver_api' && col.isReady());
-    if (direct) return { channel: c.id, method: direct.method, ready: true, message: `${direct.name} 연결됨` };
+    if (direct) return { channel: c.id, method: direct.method, ready: true, state: 'ready', message: `${direct.name} 연결됨` };
     if (naverCollector.channels.includes(c.id) && naverCollector.isReady()) {
-      return { channel: c.id, method: 'naver_api', ready: true, message: '네이버쇼핑 입점 상품으로 수집' };
+      return { channel: c.id, method: 'naver_api', ready: true, state: 'ready', message: '네이버쇼핑 입점 상품으로 수집' };
     }
+    const viaNaver = naverCollector.channels.includes(c.id);
     const own = COLLECTORS.find((col) => col.channels.includes(c.id) && col.method !== 'naver_api');
-    const msgs = [own?.readinessMessage(), naverCollector.channels.includes(c.id) ? naverCollector.readinessMessage() : null].filter(Boolean);
-    return { channel: c.id, method: c.method, ready: false, message: `수집 불가 – ${msgs.join(' / ')}` };
+    const how = viaNaver ? '네이버 검색 API 키(NAVER_CLIENT_ID/SECRET)를 넣으면 바로 수집' : own?.readinessMessage() ?? '';
+    return { channel: c.id, method: c.method, ready: false, state: 'pending', message: `API 키 연결 필요 – ${how}` };
   });
 }
 

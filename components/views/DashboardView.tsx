@@ -10,6 +10,7 @@ import { PairBarChart } from '../charts';
 import InsightPanel from '../InsightPanel';
 import { dashboardInsights } from '@/lib/insights';
 import { OriginBadge, SampleBanner, Stat } from '../ui';
+import { CollectBadge } from '../ui';
 
 export const SPECIAL_DISCOUNT = 30; // 정상가 대비 30% 이상 할인 = 특가
 
@@ -40,7 +41,7 @@ export default function DashboardView({ listings, history, targets, settings, st
 
       <div className="grid g6">
         <Stat icon={<Building2 size={14} />} label="모니터링 중인 시설" value={`${facilities.size}개`} hint={`우리 ${settings.facilities.length} · 경쟁 ${settings.competitorFacilities.length}`} />
-        <Stat icon={<Store size={14} />} label="모니터링 판매채널" value={`${settings.enabledChannels.length}개`} hint={`수집 가능 ${ready} · 수집 불가 ${statuses.length - ready}`} />
+        <Stat icon={<Store size={14} />} label="모니터링 판매채널" value={`${settings.enabledChannels.length}개`} hint={`수집 중 ${ready} · 연결 필요 ${statuses.filter((x) => x.state === 'pending').length} · 수집 불가 ${statuses.filter((x) => x.state === 'unavailable').length}`} />
         <Stat icon={<Package size={14} />} label="확인된 판매상품" value={`${onSale.length.toLocaleString()}건`} hint={`전체 수집 ${listings.length.toLocaleString()}건 중 판매 중`} />
         <Stat icon={<Radar size={14} />} accent label="비발디파크 상품 노출" value={`${ownListings.length}건`} hint={`${new Set(ownListings.map((l) => l.channel)).size}개 채널 · 확인 ${ownListings.filter((l) => l.matchType === '확인됨').length}건`} />
         <Stat icon={<Tag size={14} />} label="경쟁시설 특가 상품" value={`${specials.length}건`} hint={`정상가 대비 ${SPECIAL_DISCOUNT}%↑ 할인 또는 '특가' 표기`} />
@@ -107,7 +108,7 @@ export default function DashboardView({ listings, history, targets, settings, st
             {statuses.map((s) => (
               <div className="status-item" key={s.channel}>
                 <div><b>{channelName(s.channel)}</b><div className="msg">{s.message}</div></div>
-                <span className={`badge ${s.ready ? 'b-on' : 'b-unknown'}`}>{s.ready ? '수집 가능' : '수집 불가'}</span>
+                <CollectBadge state={s.state} />
               </div>
             ))}
           </div>

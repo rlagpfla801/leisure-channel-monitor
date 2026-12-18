@@ -180,3 +180,6 @@ kbd { font-family: var(--sans); font-size: 10.5px; border: 1px solid var(--line)
 .cmdk-list li .ht { font-size: 11.5px; color: var(--ink-3); }
 .cmdk-list li.on { background: var(--hover); }
 .cmdk-list li.none { color: var(--ink-3); cursor: default; }
+.b-pending { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); border-style: dashed; }
+.card.guide { border-color: var(--accent-line); background: linear-gradient(180deg, var(--accent-soft), #fff 60%); }
+.card.guide ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.6; }

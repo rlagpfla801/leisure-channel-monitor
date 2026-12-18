@@ -8,6 +8,7 @@ import type { ChannelId } from '@/lib/types';
 import ListingTable from '../ListingTable';
 import { PairBarChart } from '../charts';
 import { SampleBanner } from '../ui';
+import { CollectBadge } from '../ui';
 
 export default function ChannelsView({ listings, statuses, settings, liveReady }: AllData) {
   const [sel, setSel] = useState<ChannelId | ''>('');
@@ -46,7 +47,7 @@ export default function ChannelsView({ listings, statuses, settings, liveReady }
                   <td><b>{r.c.name}</b>{r.c.note && <div className="small muted">{r.c.note}</div>}</td>
                   <td className="small">{r.c.type}</td>
                   <td className="small">{METHOD_LABEL[r.c.method]}</td>
-                  <td><span className={`badge ${r.st.ready ? 'b-on' : 'b-unknown'}`} title={r.st.message}>{r.st.ready ? '수집 가능' : '수집 불가'}</span></td>
+                  <td><CollectBadge state={r.st.state} /></td>
                   <td className="num">{r.total}</td><td className="num">{r.own}</td><td className="num">{r.comp}</td><td className="num">{r.facilities}</td>
                   <td className="num"><b>{won(r.s?.min)}</b></td><td className="num">{won(r.s?.avg)}</td>
                   <td className="num">{r.s?.avgDiscount != null ? `${r.s.avgDiscount}%` : '-'}</td><td className="num">{r.ended}</td>

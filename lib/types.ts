@@ -87,5 +87,7 @@ export interface CollectorStatus {
   channel: ChannelId;
   method: CollectMethod;
   ready: boolean;
+  /** ready: 수집 가능 / pending: API 키만 넣으면 수집 가능 / unavailable: 허용된 수집 경로 없음 */
+  state: 'ready' | 'pending' | 'unavailable';
   message: string;
 }

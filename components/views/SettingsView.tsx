@@ -1,4 +1,5 @@
 'use client';
+import { CollectBadge } from '../ui';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { CHANNELS, METHOD_LABEL, channelName } from '@/lib/channels';
@@ -28,7 +29,19 @@ export default function SettingsView({ settings, statuses, db, liveReady }: AllD
       <div className="topbar"><div><h1>모니터링 설정</h1><p>모니터링 대상 시설·채널, 수집 주기, API 연결 상태를 관리합니다.</p></div>
         <button className="btn primary" onClick={save}><Save size={15} />설정 저장</button></div>
       {msg && <div className="sample-banner" style={{ background: 'var(--good-bg)', borderColor: '#a7f3d0', color: 'var(--good)' }}>{msg}</div>}
-      <div className="grid g3">
+      {!liveReady && (
+        <div className="card guide">
+          <h2>실제 데이터 수집 시작하기 <span className="sub">지금은 API 키가 없어 &apos;연결 필요&apos; 상태입니다. 오류가 아니라 키를 기다리는 상태예요.</span></h2>
+          <ol>
+            <li><b>네이버 검색 API 키 발급</b> – <a href="https://developers.naver.com/apps/#/register" target="_blank" rel="noopener noreferrer">developers.naver.com</a> → Application 등록 → 사용 API에서 <b>검색</b> 선택 → 환경은 <b>WEB 설정</b>, 서비스 URL에 이 사이트 주소 입력 → 등록 후 <b>Client ID</b>와 <b>Client Secret</b> 복사</li>
+            <li><b>Vercel에 키 입력</b> – Vercel 프로젝트 → Settings → Environment Variables에서 <code className="env">NAVER_CLIENT_ID</code>, <code className="env">NAVER_CLIENT_SECRET</code> 두 개를 추가 (Environment는 Production 체크)</li>
+            <li><b>재배포</b> – Deployments 탭 → 맨 위 배포의 ⋯ → <b>Redeploy</b>. 1~2분 뒤 이 화면에서 G마켓·옥션·11번가·네이버쇼핑·SSG·롯데ON·인터파크 등 11개 채널이 &apos;수집 중&apos;으로 바뀝니다.</li>
+            <li><b>(선택) 기록 저장</b> – 가격 이력을 계속 쌓으려면 Supabase를 연결하세요 (README 3번).</li>
+          </ol>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>카카오톡 쇼핑·야놀자·여기어때는 공개 API가 없어 키를 넣어도 &apos;수집 불가&apos;로 남습니다. 쿠팡·11번가·클룩·KKday는 각 사 파트너 API 키를 추가로 넣으면 직접 수집이 더해집니다.</p>
+        </div>
+      )}
+      <div className="grid g3 mt">
         <div className="card">
           <h2>시스템 상태</h2>
           <dl className="kv">
@@ -59,7 +72,7 @@ export default function SettingsView({ settings, statuses, db, liveReady }: AllD
             <tbody>{CHANNELS.map((c) => { const st = statuses.find((x) => x.channel === c.id)!; return (
               <tr key={c.id}><td><input type="checkbox" checked={s.enabledChannels.includes(c.id)} onChange={() => toggle(c.id)} /></td>
                 <td><b>{channelName(c.id)}</b></td><td className="small">{METHOD_LABEL[c.method]}</td>
-                <td><span className={`badge ${st.ready ? 'b-on' : 'b-unknown'}`}>{st.ready ? '수집 가능' : '수집 불가'}</span></td>
+                <td><CollectBadge state={st.state} /></td>
                 <td className="small">{st.message}</td></tr>); })}</tbody>
           </table>
         </div>
