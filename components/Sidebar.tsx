@@ -19,7 +19,7 @@ export const NAV = [
     { href: '/history', label: '가격 변동 이력', icon: LineChart },
   ] },
   { section: '워크스페이스', items: [
-    { href: '/settings', label: '모니터링 설정', icon: Settings },
+    { href: '/settings', label: '가격 수집 설정', icon: Settings },
   ] },
 ];
 

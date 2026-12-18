@@ -15,7 +15,7 @@ const STATUS: Record<PageRun['status'], [string, string]> = {
 };
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
 const won = (n: number | null) => (n == null ? '-' : `${n.toLocaleString('ko-KR')}원`);
-const TABS = ['종합 현황', '채널·구좌', '경쟁사', '노출 이력', '모니터링 설정'] as const;
+const TABS = ['종합 현황', '채널·구좌', '경쟁사', '노출 이력', 'URL·키워드·필터 설정'] as const;
 
 function SideTag({ side }: { side: Exposure['side'] }) {
   return <span className="badge" style={{ background: side === 'own' ? '#eaf1ff' : '#fff1ea', color: side === 'own' ? OWN : '#c4501b' }}>{side === 'own' ? '자사' : '경쟁사'}</span>;
@@ -63,7 +63,7 @@ export default function ExposureView() {
       {tab === '채널·구좌' && <Channels d={d} />}
       {tab === '경쟁사' && <Competitors d={d} />}
       {tab === '노출 이력' && <History d={d} />}
-      {tab === '모니터링 설정' && <SettingsPanel d={d} reload={load} />}
+      {tab === 'URL·키워드·필터 설정' && <SettingsPanel d={d} reload={load} />}
     </>
   );
 }

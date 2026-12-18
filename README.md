@@ -17,7 +17,7 @@
 
 1. [Node.js LTS](https://nodejs.org/ko) 설치
 2. 폴더의 `홈페이지_실행.bat`(Windows) / `홈페이지_실행.command`(Mac) 더블클릭 → 처음엔 설치·빌드로 몇 분 소요
-3. 브라우저에서 `http://localhost:3000/exposure` → **모니터링 설정** 탭에서 URL·키워드 관리 → **데이터 수집**
+3. 브라우저에서 `http://localhost:3000/exposure` → **URL·키워드·필터 설정** 탭에서 URL·키워드 관리 → **데이터 수집**
 
 - 저장: `local-data/exposure-db.json`, 화면 캡처 `local-data/shots/`
 - 수집 원칙: 사용자가 버튼을 누를 때만 실행(예약 실행 없음), 페이지 사이 3초 대기, 비로그인 새 브라우저, 차단·보안 확인 화면이면 우회하지 않고 중단 후 사유 기록. 결과는 수집 성공 / 미발견 / 접근 제한 / 수집 실패로 구분.
