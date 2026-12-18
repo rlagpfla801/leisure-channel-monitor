@@ -32,11 +32,28 @@ export function passesFilter(name: string | null, f: ProductFilter): boolean {
 }
 
 const now = () => new Date().toISOString();
+const T = (id: string, channel: string, label: string, url: string, pageType: WatchTarget['pageType'], enabled = true): WatchTarget => ({ id, channel, label, url, pageType, enabled, createdAt: now() });
+/** 처음 요청하신 판매채널 전체 (메인 페이지 기준 – 여행·레저·특가 페이지는 설정에서 추가·수정) */
 const DEFAULT_TARGETS: WatchTarget[] = [
-  { id: 't-gmarket-main', channel: 'G마켓', label: 'G마켓 메인', url: 'https://www.gmarket.co.kr/', pageType: '메인', enabled: true, createdAt: now() },
-  { id: 't-gmarket-tour', channel: 'G마켓', label: 'G마켓 여행', url: 'https://gtour.gmarket.co.kr/', pageType: '여행', enabled: true, createdAt: now() },
-  { id: 't-gmarket-flash', channel: 'G마켓', label: 'G마켓 플래시세일', url: 'https://www.gmarket.co.kr/n/flashsale', pageType: '특가', enabled: true, createdAt: now() },
+  T('t-gmarket-main', 'G마켓', 'G마켓 메인', 'https://www.gmarket.co.kr/', '메인'),
+  T('t-gmarket-tour', 'G마켓', 'G마켓 여행', 'https://gtour.gmarket.co.kr/', '여행'),
+  T('t-gmarket-flash', 'G마켓', 'G마켓 플래시세일', 'https://www.gmarket.co.kr/n/flashsale', '특가'),
+  T('t-auction-main', '옥션', '옥션 메인', 'https://www.auction.co.kr/', '메인'),
+  T('t-11st-main', '11번가', '11번가 메인', 'https://www.11st.co.kr/', '메인'),
+  T('t-naver-main', '네이버쇼핑', '네이버쇼핑 메인', 'https://shopping.naver.com/', '메인'),
+  T('t-coupang-main', '쿠팡', '쿠팡 메인', 'https://www.coupang.com/', '메인'),
+  T('t-tmon-main', '티몬', '티몬 메인', 'https://www.tmon.co.kr/', '메인', false),
+  T('t-wemakeprice-main', '위메프', '위메프 메인', 'https://www.wemakeprice.com/', '메인', false),
+  T('t-kakao-main', '카카오톡 쇼핑', '카카오톡 쇼핑하기', 'https://store.kakao.com/', '메인'),
+  T('t-ssg-main', 'SSG', 'SSG 메인', 'https://www.ssg.com/', '메인'),
+  T('t-lotteon-main', '롯데ON', '롯데ON 메인', 'https://www.lotteon.com/', '메인'),
+  T('t-interpark-main', '인터파크(NOL)', '인터파크 메인', 'https://www.interpark.com/', '메인'),
+  T('t-yanolja-main', '야놀자', '야놀자 메인', 'https://www.yanolja.com/', '메인'),
+  T('t-yeogi-main', '여기어때', '여기어때 메인', 'https://www.yeogi.com/', '메인'),
+  T('t-klook-main', '클룩', '클룩 메인', 'https://www.klook.com/ko/', '메인'),
+  T('t-kkday-main', 'KKday', 'KKday 메인', 'https://www.kkday.com/ko', '메인'),
 ];
+const SEED_VERSION = 2;
 
 /** Vercel 등 서버리스에서는 브라우저 수집·로컬 저장이 불가 → 로컬 전용 */
 export const isLocalRuntime = () => !process.env.VERCEL;
@@ -48,9 +65,14 @@ export async function readDb(): Promise<ExposureDb> {
     const db = JSON.parse(await fs.readFile(DB_FILE, 'utf8')) as ExposureDb;
     db.keywords ??= DEFAULT_KEYWORDS;
     db.filter ??= DEFAULT_FILTER;
+    // 새로 추가된 기본 채널을 기존 데이터에 합칩니다 (이미 있는 URL·수집 기록은 그대로 유지)
+    if ((db.seedVersion ?? 1) < SEED_VERSION) {
+      for (const t of DEFAULT_TARGETS) if (!db.targets.some((x) => x.id === t.id || x.url === t.url)) db.targets.push(t);
+      db.seedVersion = SEED_VERSION;
+    }
     return db;
   } catch {
-    return { version: 1, targets: DEFAULT_TARGETS, keywords: DEFAULT_KEYWORDS, filter: DEFAULT_FILTER, runs: [], exposures: [] };
+    return { version: 1, seedVersion: SEED_VERSION, targets: DEFAULT_TARGETS, keywords: DEFAULT_KEYWORDS, filter: DEFAULT_FILTER, runs: [], exposures: [] };
   }
 }
 

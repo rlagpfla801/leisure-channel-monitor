@@ -91,6 +91,7 @@ export interface Exposure {
 
 export interface ExposureDb {
   version: 1;
+  seedVersion?: number;
   targets: WatchTarget[];
   keywords: Keywords;
   filter: ProductFilter;
