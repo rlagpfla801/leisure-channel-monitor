@@ -1,17 +1,29 @@
 import { anyCollectorReady, collectorStatuses } from './collectors';
 import { getHistory, getListings, getSettings, getTargets, supabaseEnabled } from './store';
+import { isLocal, localKeyStatus } from './local';
+import { exposureListings } from './exposure/to-listings';
 
 export async function loadAll() {
   const [allListings, allHistory, targets, settings] = await Promise.all([getListings(), getHistory(), getTargets(), getSettings()]);
   // 수집 API가 연결되면 샘플 데이터는 숨기고 실제 수집분만 보여줍니다 (숫자가 섞이지 않도록)
-  const live = anyCollectorReady();
-  const listings = live ? allListings.filter((l) => l.origin === 'live') : allListings;
-  const history = live ? allHistory.filter((h) => h.origin === 'live') : allHistory;
+  // PC 실행(로컬)에서는 샘플을 절대 쓰지 않습니다
+  const local = isLocal();
+  const live = anyCollectorReady() || local;
+  let listings = live ? allListings.filter((l) => l.origin === 'live') : allListings;
+  let history = live ? allHistory.filter((h) => h.origin === 'live') : allHistory;
+  if (local) {
+    // 노출 모니터링(Playwright)으로 실제 페이지에서 확인한 상품·가격도 가격 화면에 반영
+    const x = await exposureListings(settings).catch(() => ({ listings: [], history: [] }));
+    listings = [...x.listings, ...listings];
+    history = [...history, ...x.history];
+  }
   return {
     listings, history, targets, settings,
     statuses: collectorStatuses(),
-    liveReady: anyCollectorReady(),
-    db: supabaseEnabled() ? 'supabase' : 'memory',
+    liveReady: live,
+    local,
+    localKeys: local ? localKeyStatus() : [],
+    db: supabaseEnabled() ? 'supabase' : local ? 'local' : 'memory',
     envCheck: envCheck(),
   } as const;
 }

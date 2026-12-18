@@ -16,9 +16,16 @@ const ENV = [
   { k: 'CRON_SECRET', d: '자동 수집 엔드포인트 보호 토큰', link: '' },
 ];
 
-export default function SettingsView({ settings, statuses, db, liveReady, envCheck }: AllData) {
+export default function SettingsView({ settings, statuses, db, liveReady, envCheck, local, localKeys }: AllData) {
   const [s, setS] = useState(settings);
   const [msg, setMsg] = useState('');
+  const [keys, setKeys] = useState<Record<string, string>>({});
+  const [keyState, setKeyState] = useState(localKeys);
+  async function saveKeys() {
+    const res = await fetch('/api/local-keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(keys) });
+    const j = await res.json();
+    if (res.ok) { setKeyState(j.keys); setKeys({}); setMsg('API 키를 이 PC에 저장했습니다. 새로고침하면 채널 상태가 바뀝니다.'); } else setMsg(j.error);
+  }
   const toggle = (id: ChannelId) => setS({ ...s, enabledChannels: s.enabledChannels.includes(id) ? s.enabledChannels.filter((c) => c !== id) : [...s.enabledChannels, id] });
   async function save() {
     const res = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
@@ -29,6 +36,21 @@ export default function SettingsView({ settings, statuses, db, liveReady, envChe
       <div className="topbar"><div><h1>모니터링 설정</h1><p>모니터링 대상 시설·채널, 수집 주기, API 연결 상태를 관리합니다.</p></div>
         <button className="btn primary" onClick={save}><Save size={15} />설정 저장</button></div>
       {msg && <div className="sample-banner" style={{ background: 'var(--good-bg)', borderColor: '#a7f3d0', color: 'var(--good)' }}>{msg}</div>}
+      {local && (
+        <div className="card guide">
+          <h2>이 PC에서 쓸 API 키 <span className="sub">PC 실행 버전은 샘플 데이터를 쓰지 않습니다. 키는 이 PC의 local-data/api-keys.json 에만 저장되고 화면에 다시 표시되지 않습니다.</span></h2>
+          <div className="grid g2">
+            {keyState.map((k) => (
+              <div key={k.name} className="field"><label>{k.name} {k.set ? <span className="badge b-on">저장됨</span> : <span className="badge b-pending">없음</span>}</label>
+                <input type="password" autoComplete="off" placeholder={k.set ? '바꾸려면 새 값 입력 (비워 두면 유지)' : '값 붙여넣기'} value={keys[k.name] ?? ''} onChange={(e) => setKeys({ ...keys, [k.name]: e.target.value })} /></div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
+            <button className="btn primary" onClick={saveKeys} disabled={!Object.values(keys).some((v) => v.trim())}><Save size={15} />키 저장</button>
+            <span className="small muted">네이버 API HUB 키는 Vercel에 넣었던 것과 같은 값을 쓰면 됩니다. 키가 없어도 [상품 노출 구좌]에서 수집한 실제 상품·가격은 가격 화면에 자동 반영됩니다.</span>
+          </div>
+        </div>
+      )}
       {!liveReady && (
         <div className="card guide">
           <h2>실제 데이터 수집 시작하기 <span className="sub">지금은 API 키가 없어 &apos;연결 필요&apos; 상태입니다. 오류가 아니라 키를 기다리는 상태예요.</span></h2>
@@ -47,8 +69,8 @@ export default function SettingsView({ settings, statuses, db, liveReady, envChe
         <div className="card">
           <h2>시스템 상태</h2>
           <dl className="kv">
-            <dt>데이터 저장소</dt><dd>{db === 'supabase' ? <span className="badge b-on">Supabase 연결됨</span> : <span className="badge b-unknown">메모리 (임시)</span>}</dd>
-            <dt>실데이터 수집</dt><dd>{liveReady ? <span className="badge b-live">수집 API 연결됨</span> : <span className="badge b-sample">샘플 데이터 모드</span>}</dd>
+            <dt>데이터 저장소</dt><dd>{db === 'supabase' ? <span className="badge b-on">Supabase 연결됨</span> : db === 'local' ? <span className="badge b-on">이 PC에 저장 (local-data)</span> : <span className="badge b-unknown">메모리 (임시)</span>}</dd>
+            <dt>실데이터 수집</dt><dd>{local ? <span className="badge b-live">PC 실행 · 실제 데이터만</span> : liveReady ? <span className="badge b-live">수집 API 연결됨</span> : <span className="badge b-sample">샘플 데이터 모드</span>}</dd>
             <dt>수집 가능 채널</dt><dd>{statuses.filter((x) => x.ready).length} / {statuses.length}</dd>
             {envCheck && <>
               <dt>이 사이트의 Vercel 주소</dt><dd className="small">{envCheck.project ?? '로컬/미리보기'}{envCheck.vercelEnv ? ` (${envCheck.vercelEnv})` : ''}</dd>

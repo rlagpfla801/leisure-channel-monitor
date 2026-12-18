@@ -15,7 +15,8 @@ import { SampleBanner, Stat } from '../ui';
 
 const EXAMPLES = ['캐리비안베이', '롯데월드 어드벤처', '에버랜드', '서울랜드', '비발디파크 오션월드', '웅진플레이도시', '테르메덴', '아쿠아필드'];
 
-export default function CompetitorView({ listings, history, settings, liveReady }: AllData) {
+export default function CompetitorView({ listings, history, settings, liveReady, local }: AllData) {
+  const chips = local && settings.competitorFacilities.length ? settings.competitorFacilities : EXAMPLES;
   const [q, setQ] = useState(settings.competitorFacilities[0] ?? '캐리비안베이');
   const [facility, setFacility] = useState('');
   const [result, setResult] = useState<FacilitySearchResult | null>(null);
@@ -47,7 +48,14 @@ export default function CompetitorView({ listings, history, settings, liveReady 
     /* eslint-disable-next-line */
   }, []);
 
-  const rows = result?.listings ?? [];
+  // 검색 결과 + 이미 저장된 실제 수집분(노출 모니터링 포함)을 합쳐 표시
+  const rows = useMemo(() => {
+    const fac = (facility || q).trim();
+    const stored = fac ? listings.filter((l) => l.origin === 'live' && (l.facility === fac || l.facility.includes(fac) || fac.includes(l.facility) || l.title.includes(fac))) : [];
+    const m = new Map<string, (typeof stored)[number]>();
+    for (const l of [...(result?.listings ?? []), ...stored]) if (!m.has(l.id)) m.set(l.id, l);
+    return [...m.values()];
+  }, [result, listings, facility, q]);
   const stats = priceStats(rows);
   const chans = byChannel(rows);
   const opts = byOption(rows);
@@ -71,7 +79,7 @@ export default function CompetitorView({ listings, history, settings, liveReady 
           <button className="btn primary" onClick={() => search()} disabled={loading}>{loading ? <Loader2 size={15} /> : <Search size={15} />}조사하기</button>
         </div>
         <div className="chips" style={{ marginTop: 10 }}>
-          {EXAMPLES.map((e) => <button key={e} className={`chip ${facility && q === e ? 'on' : ''}`} onClick={() => search(e)}>{e}</button>)}
+          {chips.map((e) => <button key={e} className={`chip ${facility && q === e ? 'on' : ''}`} onClick={() => search(e)}>{e}</button>)}
         </div>
         {err && <div style={{ color: 'var(--bad)', marginTop: 8 }}>{err}</div>}
       </div>

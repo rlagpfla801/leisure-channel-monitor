@@ -7,11 +7,15 @@ import { naverCollector } from './naver';
 import { kkdayCollector, klookCollector } from './partners';
 import type { Collector, RawItem } from './types';
 import { MAX_PAGES, pool, verifyProductPage } from './verify';
+import { loadLocalKeys } from '../local';
+
+loadLocalKeys(); // PC 실행 시 화면에서 저장한 API 키 불러오기
 
 export const COLLECTORS: Collector[] = [naverCollector, elevenstCollector, coupangCollector, klookCollector, kkdayCollector];
 
 /** 채널별 수집 가능 상태 (설정 화면·검색 결과 상단에 표시) */
 export function collectorStatuses(): CollectorStatus[] {
+  loadLocalKeys();
   return CHANNELS.map((c) => {
     if (c.method === 'unavailable') {
       return { channel: c.id, method: c.method, ready: false, state: 'unavailable', message: `공개 API가 없어 자동 수집 불가 (${c.note ?? '허용된 수집 경로 없음'})` };
@@ -28,7 +32,7 @@ export function collectorStatuses(): CollectorStatus[] {
   });
 }
 
-export const anyCollectorReady = () => COLLECTORS.some((c) => c.isReady());
+export const anyCollectorReady = () => { loadLocalKeys(); return COLLECTORS.some((c) => c.isReady()); };
 
 export interface SearchInput {
   facility: string;

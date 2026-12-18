@@ -20,7 +20,7 @@ import { SampleBanner, Stat } from '../ui';
 type Form = { facility: string; productName: string; supplyChannel: ChannelId; supplyPrice: string; keyword: string; startedAt: string };
 const fromTarget = (t: SupplyTarget): Form => ({ facility: t.facility, productName: t.productName, supplyChannel: t.supplyChannel, supplyPrice: String(t.supplyPrice), keyword: t.keyword, startedAt: t.startedAt });
 
-export default function OwnView({ targets: initialTargets, history, liveReady }: AllData) {
+export default function OwnView({ targets: initialTargets, history, liveReady, listings }: AllData) {
   const params = useSearchParams();
   const [targets, setTargets] = useState(initialTargets);
   const first = initialTargets.find((t) => t.id === params.get('target')) ?? initialTargets[0];
@@ -62,7 +62,14 @@ export default function OwnView({ targets: initialTargets, history, liveReady }:
   }
 
   const supplyPrice = Number(form.supplyPrice) || undefined;
-  const rows: Listing[] = result?.listings ?? [];
+  // 검색 결과 + 이미 저장된 실제 수집분(노출 모니터링 포함) 중 같은 시설·상품 키워드
+  const rows: Listing[] = useMemo(() => {
+    const toks = form.keyword.split(/\s+/).filter((w) => w.length > 1 && w !== form.facility);
+    const stored = listings.filter((l) => l.origin === 'live' && l.facility === form.facility && (!toks.length || toks.some((w) => l.title.replace(/\s/g, '').includes(w))));
+    const m = new Map<string, Listing>();
+    for (const l of [...(result?.listings ?? []), ...stored]) if (!m.has(l.id)) m.set(l.id, l);
+    return [...m.values()];
+  }, [result, listings, form.facility, form.keyword]);
   const allConfirmed = rows.filter((r) => r.matchType === '확인됨');
   // 비교 기준 옵션: 상품명이 아니라 권종·연령·이용일 옵션이 같은 상품끼리만 공급가와 비교
   const optionGroups = byOption(allConfirmed);

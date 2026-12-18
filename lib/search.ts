@@ -1,6 +1,7 @@
 import { anyCollectorReady, collectorStatuses, runSearch } from './collectors';
 import { facilityAliases, normalizeText, parseOptions } from './matching';
 import { getListings, logRun, saveResults } from './store';
+import { isLocal } from './local';
 import type { ChannelId, CollectorStatus, Listing } from './types';
 
 export interface FacilitySearchResult {
@@ -35,6 +36,10 @@ async function fromStore(facility: string, keyword: string, origin?: 'sample' | 
 export async function searchFacility(params: { facility: string; keyword?: string; referenceTitle?: string; channels?: ChannelId[] }): Promise<FacilitySearchResult> {
   const keyword = (params.keyword || params.facility).trim();
   const searchedAt = new Date().toISOString();
+  if (!anyCollectorReady() && isLocal()) {
+    // PC 실행에서는 샘플을 보여주지 않음
+    return { mode: 'live', listings: [], statuses: collectorStatuses(), errors: [{ collector: '설정', message: '검색 API 키가 없습니다. [가격 수집 설정]에서 네이버 API HUB 키를 입력하세요. (노출 모니터링에서 수집한 상품은 각 화면에 자동 반영됩니다)' }], searchedAt };
+  }
   if (!anyCollectorReady()) {
     return { mode: 'sample', listings: await fromStore(params.facility, keyword, 'sample'), statuses: collectorStatuses(), errors: [], searchedAt };
   }

@@ -8,6 +8,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { CHANNELS } from './channels';
 import { DEFAULT_COMPETITORS, DEFAULT_FACILITIES, SAMPLE_HISTORY, SAMPLE_LISTINGS, SAMPLE_TARGETS } from './sample-data';
 import type { Listing, MonitorSettings, PricePoint, SupplyTarget } from './types';
+import { isLocal, readJson, writeJson } from './local';
+
+/** PC 실행 시 경쟁시설 기본값 = 노출 모니터링 경쟁사 키워드 */
+const LOCAL_COMPETITORS = ['휘닉스파크', '용평리조트', '엘리시안강촌', '웰리힐리파크', '캐리비안베이', '하이원리조트', '롯데워터파크'];
 
 export const supabaseEnabled = () => Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
@@ -18,9 +22,20 @@ function sb() {
 }
 
 // ── 메모리 저장소 ─────────────────────────────────────────
-type Mem = { listings: Listing[]; history: PricePoint[]; targets: SupplyTarget[]; settings: MonitorSettings };
+type Mem = { listings: Listing[]; history: PricePoint[]; targets: SupplyTarget[]; settings: MonitorSettings; lastRun?: string };
 const g = globalThis as unknown as { __mem?: Mem };
+const PRICE_FILE = 'price-db.json';
+/** PC 실행: 샘플 없이 시작하고 local-data/price-db.json 에 저장 */
+function persist() { if (isLocal() && g.__mem) writeJson(PRICE_FILE, g.__mem); }
 function mem(): Mem {
+  if (!g.__mem && isLocal()) {
+    g.__mem = readJson<Mem>(PRICE_FILE) ?? {
+      listings: [],
+      history: [],
+      targets: [...SAMPLE_TARGETS],
+      settings: { facilities: DEFAULT_FACILITIES, competitorFacilities: LOCAL_COMPETITORS, enabledChannels: CHANNELS.map((c) => c.id), intervalHours: 24 },
+    };
+  }
   if (!g.__mem) {
     g.__mem = {
       listings: [...SAMPLE_LISTINGS],
@@ -76,6 +91,7 @@ export async function saveResults(facility: string, results: Listing[]): Promise
       if (i >= 0) m.listings[i] = r; else m.listings.unshift(r);
     }
     m.history.push(...points);
+    persist();
     return;
   }
   if (results.length) {
@@ -92,7 +108,7 @@ export async function saveResults(facility: string, results: Listing[]): Promise
 const gr = globalThis as unknown as { __lastRun?: string };
 export async function logRun(run: { facility: string; keyword: string; found: number; errors: string[] }) {
   gr.__lastRun = new Date().toISOString();
-  if (!supabaseEnabled()) return;
+  if (!supabaseEnabled()) { mem().lastRun = gr.__lastRun; persist(); return; }
   await sb().from('collection_runs').insert({ facility: run.facility, keyword: run.keyword, found_count: run.found, errors: run.errors });
 }
 
@@ -107,6 +123,7 @@ export async function addTarget(t: Omit<SupplyTarget, 'id'>): Promise<SupplyTarg
   if (!supabaseEnabled()) {
     const nt = { ...t, id: `T-${Date.now()}` };
     mem().targets.unshift(nt);
+    persist();
     return nt;
   }
   const { data, error } = await sb().from('supply_targets').insert({ facility: t.facility, product_name: t.productName, supply_channel: t.supplyChannel, supply_price: t.supplyPrice, keyword: t.keyword, started_at: t.startedAt, active: t.active }).select().single();
@@ -115,7 +132,7 @@ export async function addTarget(t: Omit<SupplyTarget, 'id'>): Promise<SupplyTarg
 }
 
 export async function deleteTarget(id: string) {
-  if (!supabaseEnabled()) { mem().targets = mem().targets.filter((t) => t.id !== id); return; }
+  if (!supabaseEnabled()) { mem().targets = mem().targets.filter((t) => t.id !== id); persist(); return; }
   await sb().from('supply_targets').delete().eq('id', id);
 }
 
@@ -127,13 +144,13 @@ export async function getSettings(): Promise<MonitorSettings> {
 }
 
 export async function saveSettings(s: MonitorSettings) {
-  if (!supabaseEnabled()) { mem().settings = s; return; }
+  if (!supabaseEnabled()) { mem().settings = s; persist(); return; }
   await sb().from('monitor_settings').upsert({ id: 1, facilities: s.facilities, competitor_facilities: s.competitorFacilities, enabled_channels: s.enabledChannels, interval_hours: s.intervalHours });
 }
 
 /** 마지막 자동 수집 시각 (수집 주기 판단용) */
 export async function getLastRunAt(): Promise<string | null> {
-  if (!supabaseEnabled()) return gr.__lastRun ?? null;
+  if (!supabaseEnabled()) return gr.__lastRun ?? mem().lastRun ?? null;
   const { data } = await sb().from('collection_runs').select('ran_at').order('ran_at', { ascending: false }).limit(1).maybeSingle();
   return data?.ran_at ?? null;
 }

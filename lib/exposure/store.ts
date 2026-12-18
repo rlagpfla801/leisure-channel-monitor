@@ -95,7 +95,7 @@ export function updateDb<T>(fn: (db: ExposureDb) => T | Promise<T>): Promise<T> 
   return next;
 }
 
-const itemId = (it: { url: string | null; name: string | null }) => {
+export const itemId = (it: { url: string | null; name: string | null }) => {
   if (it.url) {
     try {
       const u = new URL(it.url);
