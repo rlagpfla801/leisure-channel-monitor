@@ -16,7 +16,7 @@ const ENV = [
   { k: 'CRON_SECRET', d: '자동 수집 엔드포인트 보호 토큰', link: '' },
 ];
 
-export default function SettingsView({ settings, statuses, db, liveReady }: AllData) {
+export default function SettingsView({ settings, statuses, db, liveReady, envCheck }: AllData) {
   const [s, setS] = useState(settings);
   const [msg, setMsg] = useState('');
   const toggle = (id: ChannelId) => setS({ ...s, enabledChannels: s.enabledChannels.includes(id) ? s.enabledChannels.filter((c) => c !== id) : [...s.enabledChannels, id] });
@@ -50,7 +50,12 @@ export default function SettingsView({ settings, statuses, db, liveReady }: AllD
             <dt>데이터 저장소</dt><dd>{db === 'supabase' ? <span className="badge b-on">Supabase 연결됨</span> : <span className="badge b-unknown">메모리 (임시)</span>}</dd>
             <dt>실데이터 수집</dt><dd>{liveReady ? <span className="badge b-live">수집 API 연결됨</span> : <span className="badge b-sample">샘플 데이터 모드</span>}</dd>
             <dt>수집 가능 채널</dt><dd>{statuses.filter((x) => x.ready).length} / {statuses.length}</dd>
+            {envCheck && <>
+              <dt>이 사이트의 Vercel 주소</dt><dd className="small">{envCheck.project ?? '로컬/미리보기'}{envCheck.vercelEnv ? ` (${envCheck.vercelEnv})` : ''}</dd>
+              <dt>감지된 키 이름</dt><dd className="small">{envCheck.names.length ? envCheck.names.join(', ') : <span className="badge b-pending">없음</span>}</dd>
+            </>}
           </dl>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>키 값은 표시하지 않고 이름만 보여줍니다. 여기에 키 이름이 없으면 이 주소의 Vercel 프로젝트에 키가 안 들어갔거나, 넣은 뒤 재배포가 안 된 상태입니다.</p>
         </div>
         <div className="card">
           <h2>모니터링 시설</h2>

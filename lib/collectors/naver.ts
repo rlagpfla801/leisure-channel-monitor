@@ -51,7 +51,7 @@ export const naverCollector: Collector = {
   name: '네이버 API HUB 검색',
   method: 'naver_api',
   channels: ['naver', 'gmarket', 'auction', '11st', 'coupang', 'ssg', 'lotteon', 'interpark', 'tmon', 'wemakeprice', 'etc'],
-  isReady: () => Boolean(process.env.NAVER_API_HUB_CLIENT_ID && process.env.NAVER_API_HUB_CLIENT_SECRET),
+  isReady: () => Boolean(process.env.NAVER_API_HUB_CLIENT_ID?.trim() && process.env.NAVER_API_HUB_CLIENT_SECRET?.trim()),
   readinessMessage() {
     return this.isReady() ? '연결됨' : 'NAVER_API_HUB_CLIENT_ID / NAVER_API_HUB_CLIENT_SECRET 미설정';
   },
@@ -62,8 +62,8 @@ export const naverCollector: Collector = {
         const url = `${BASE}/${ep.path}?query=${encodeURIComponent(query)}&display=100&start=${start}`;
         const res = await fetch(url, {
           headers: {
-            'X-NCP-APIGW-API-KEY-ID': process.env.NAVER_API_HUB_CLIENT_ID!,
-            'X-NCP-APIGW-API-KEY': process.env.NAVER_API_HUB_CLIENT_SECRET!,
+            'X-NCP-APIGW-API-KEY-ID': process.env.NAVER_API_HUB_CLIENT_ID!.trim(),
+            'X-NCP-APIGW-API-KEY': process.env.NAVER_API_HUB_CLIENT_SECRET!.trim(),
           },
           cache: 'no-store',
         });
