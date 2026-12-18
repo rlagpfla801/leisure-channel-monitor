@@ -6,13 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "collect": "node scripts/collect.mjs"
+    "collect": "node scripts/collect.mjs",
+    "test:gmarket": "node collector/test-gmarket.mjs",
+    "setup:browser": "playwright install chromium"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.460.0",
     "next": "^15.1.0",
+    "playwright": "^1.63.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0"
