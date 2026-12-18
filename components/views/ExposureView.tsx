@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, Camera, Download, Globe, Loader2, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import InsightPanel from '../InsightPanel';
-import SalesSection from '../SalesSection';
 import type { ExposureInsight } from '@/lib/exposure/insights';
 import type { CollectRun, Exposure, ExposureDb, PageRun, PageType, WatchTarget } from '@/lib/exposure/types';
 
@@ -154,7 +153,6 @@ function Overview({ d }: { d: Data }) {
       <InsightPanel className="mt" title="영업 인사이트" items={d.insights.map((i) => ({ level: i.level, title: `[${i.kind}] ${i.title}`, detail: i.detail }))} />
       <RunStatus run={d.runs[0]} />
       <ExposureTable rows={d.exposures} title="자사·경쟁사 노출 상품" />
-      <SalesSection />
     </>
   );
 }

@@ -63,7 +63,7 @@ export default function SalesSection() {
   const calc = useMemo(() => (s ? compute(s, fac, d!.exposureDays) : null), [s, fac, d]);
 
   const header = (
-    <h2>판매 실적 · 노출 연계 <span className="sub">내부 데일리 판매 파일 기준 · 금액 백만원, VAT 제외</span>
+    <h2>판매 실적 · 노출 연계 <span className="sub">금액 백만원, VAT 제외</span>
       {d?.local && <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
         <input ref={fileRef} type="file" accept=".xlsx,.csv,.json" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
         <button className="btn primary" onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? <Loader2 size={14} className="spin" /> : <FileUp size={14} />}데일리 파일 올리기</button>
