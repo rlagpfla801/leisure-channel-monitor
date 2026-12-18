@@ -17,7 +17,7 @@ export default function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="brand">
-        레저 판매채널 모니터
+        <span className="logo"><i>L</i>레저 판매채널 모니터</span>
         <small>비발디파크 레저영업 · 온라인 유통 모니터링</small>
       </div>
       <nav className="nav">
