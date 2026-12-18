@@ -11,6 +11,17 @@ const CH: Record<string, ChannelId> = {
   '카카오톡 쇼핑': 'kakao', '카카오': 'kakao', 'SSG': 'ssg', '롯데ON': 'lotteon', '인터파크(NOL)': 'interpark', '인터파크': 'interpark', '야놀자': 'yanolja', '여기어때': 'yeogi', '클룩': 'klook', 'KKday': 'kkday',
 };
 const channelId = (name: string): ChannelId => CH[name] ?? 'etc';
+const PROMO = /특가|세일|sale|딜|deal|타임|flash|할인|쿠폰|기획전|오늘만|한정|최저가|핫/i;
+export const DEAL_DISCOUNT = 20;
+
+/** 특가 판정 근거 (등록 페이지 유형 · 구좌명 · 상품명 표기 · 할인율) */
+export function dealReason(e: { pageType: string; section: string; name: string | null; discountRate: number | null }): string | null {
+  if (e.pageType === '특가' || e.pageType === '기획전') return `${e.pageType} 페이지`;
+  if (PROMO.test(e.section)) return `특가 구좌 '${e.section}'`;
+  if (PROMO.test(e.name ?? '')) return '상품명 특가 표기';
+  if ((e.discountRate ?? 0) >= DEAL_DISCOUNT) return `할인율 ${e.discountRate}%`;
+  return null;
+}
 
 export async function exposureListings(settings: MonitorSettings): Promise<{ listings: Listing[]; history: PricePoint[] }> {
   const db = await readDb();
@@ -42,6 +53,7 @@ export async function exposureListings(settings: MonitorSettings): Promise<{ lis
       externalId: e.key,
       dedupKey: dedupKey(facility, channel, ok, e.brand, e.price),
       verification: 'page',
+      exposure: (() => { const r = dealReason(e); return { page: e.label, pageType: e.pageType, section: e.section, positionInSection: e.positionInSection, isAd: e.isAd, isDeal: !!r, dealReason: r }; })(),
     });
   }
   const history: PricePoint[] = [];

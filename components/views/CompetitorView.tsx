@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 import { byChannel, byFacility, byOption, dailySeries, priceStats } from '@/lib/analysis';
 import { won } from '@/lib/format';
+import { channelName } from '@/lib/channels';
 import type { AllData } from '@/lib/server-data';
 import type { FacilitySearchResult } from '@/lib/search';
 import ListingTable from '../ListingTable';
@@ -24,9 +25,16 @@ export default function CompetitorView({ listings, history, settings, liveReady,
   const [err, setErr] = useState('');
   const [cmpOption, setCmpOption] = useState('');
 
+  const [dealOnly, setDealOnly] = useState(true);
   async function search(name = q) {
     const f = name.trim();
     if (!f) return;
+    if (local) {
+      // PC 버전: API 검색 없이, 등록한 모니터링 URL에서 실제 수집한 상품만 사용
+      setErr(''); setQ(f); setFacility(f);
+      setResult({ mode: 'live', listings: [], statuses: [], errors: [], searchedAt: new Date().toISOString() });
+      return;
+    }
     setErr(''); setLoading(true); setQ(f);
     try {
       // '비발디파크 오션월드'처럼 시설+세부시설을 입력하면 첫 단어를 시설명, 전체를 키워드로 사용
@@ -54,8 +62,11 @@ export default function CompetitorView({ listings, history, settings, liveReady,
     const stored = fac ? listings.filter((l) => l.origin === 'live' && (l.facility === fac || l.facility.includes(fac) || fac.includes(l.facility) || l.title.includes(fac))) : [];
     const m = new Map<string, (typeof stored)[number]>();
     for (const l of [...(result?.listings ?? []), ...stored]) if (!m.has(l.id)) m.set(l.id, l);
-    return [...m.values()];
-  }, [result, listings, facility, q]);
+    const all = [...m.values()].filter((l) => !local || l.exposure);
+    return local && dealOnly ? all.filter((l) => l.exposure?.isDeal) : all;
+  }, [result, listings, facility, q, local, dealOnly]);
+  const facAll = useMemo(() => { const fac = (facility || q).trim(); return listings.filter((l) => l.exposure && (l.facility === fac || l.facility.includes(fac) || fac.includes(l.facility))); }, [listings, facility, q]);
+  const lastSeen = facAll.reduce((a, l) => (l.collectedAt > a ? l.collectedAt : a), '');
   const stats = priceStats(rows);
   const chans = byChannel(rows);
   const opts = byOption(rows);
@@ -69,7 +80,7 @@ export default function CompetitorView({ listings, history, settings, liveReady,
   return (
     <>
       <div className="topbar">
-        <div><h1>경쟁시설 가격 모니터링</h1><p>시설명을 입력하면 온라인 판매채널별 가격·옵션·판매처를 조사합니다.</p></div>
+        <div><h1>경쟁시설 가격 모니터링</h1><p>{local ? '등록한 모니터링 URL에서 실제로 확인한 경쟁시설 상품·특가를 보여줍니다. (API 미사용)' : '시설명을 입력하면 온라인 판매채널별 가격·옵션·판매처를 조사합니다.'}</p></div>
       </div>
       <SampleBanner show={!liveReady} text="아래 가격은 화면 설계를 위한 가상 예시이며 실제 판매 가격이 아닙니다. API 키를 설정하면 실제 수집 데이터로 바뀝니다." />
       <div className="card">
@@ -86,7 +97,30 @@ export default function CompetitorView({ listings, history, settings, liveReady,
 
       {result && (
         <>
-          <div className="mt"><SearchStatus statuses={result.statuses} errors={result.errors} mode={result.mode} /></div>
+          {local ? (
+            <div className="card strip mt" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="small"><b>데이터 출처</b> 등록 URL 노출 수집(실제 브라우저) · 최종 확인 {lastSeen ? new Date(lastSeen).toLocaleString('ko-KR') : '없음'}</span>
+              <span className="small muted">{q} 상품 {facAll.length}개 중 특가 {facAll.filter((l) => l.exposure?.isDeal).length}개</span>
+              <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                <button className={`chip ${dealOnly ? 'on' : ''}`} onClick={() => setDealOnly(true)}>특가만</button>
+                <button className={`chip ${!dealOnly ? 'on' : ''}`} onClick={() => setDealOnly(false)}>노출 상품 전체</button>
+                <a className="btn sm" href="/exposure">노출 수집 화면 →</a>
+              </span>
+            </div>
+          ) : <div className="mt"><SearchStatus statuses={result.statuses} errors={result.errors} mode={result.mode} /></div>}
+          {local && (
+            <div className="card mt"><h2>{q} 특가 노출 <span className="sub">특가 판단: 특가·기획전 페이지, 구좌명·상품명의 특가/세일/딜/타임 표기, 할인율 20% 이상</span></h2>
+              <div className="table-wrap"><table className="data">
+                <thead><tr><th>채널 · 페이지</th><th>노출 구좌</th><th className="num">구좌 순서</th><th>상품명</th><th className="num">판매가</th><th className="num">할인율</th><th>특가 근거</th><th>최근 확인</th><th>상세</th></tr></thead>
+                <tbody>{facAll.filter((l) => l.exposure?.isDeal).sort((a, b) => a.price - b.price).map((l) => (
+                  <tr key={l.id}><td className="small"><b>{channelName(l.channel)}</b><div className="muted">{l.exposure!.page}</div></td><td className="small">{l.exposure!.section}{l.exposure!.isAd && <span className="badge b-off" style={{ marginLeft: 4 }}>AD</span>}</td>
+                    <td className="num">{l.exposure!.positionInSection}</td><td className="small title-cell">{l.title}</td><td className="num"><b>{won(l.price)}</b></td>
+                    <td className="num">{l.originalPrice ? `${Math.round((1 - l.price / l.originalPrice) * 100)}%` : '-'}</td><td className="small">{l.exposure!.dealReason}</td>
+                    <td className="small">{new Date(l.collectedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{l.status !== '판매 중' && <div className="muted">노출 종료</div>}</td>
+                    <td>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">열기</a> : '-'}</td></tr>))}
+                  {!facAll.some((l) => l.exposure?.isDeal) && <tr><td colSpan={9} className="muted small" style={{ textAlign: 'center', padding: 24 }}>{facAll.length ? '노출은 확인됐지만 특가로 판단된 상품은 없습니다.' : '등록한 URL에서 이 경쟁시설 상품이 아직 확인되지 않았습니다. [상품 노출 구좌]에서 데이터 수집을 실행하거나 경쟁시설이 노출되는 특가·여행 페이지 URL을 추가하세요.'}</td></tr>}
+                </tbody></table></div></div>
+          )}
           <div className="grid g6 mt">
             <Stat accent label={`${q} 최저가`} value={won(stats.min)} hint={chans[0]?.name} />
             <Stat label="전체 채널 평균가" value={won(stats.avg)} hint={`${stats.count}건 기준`} />
