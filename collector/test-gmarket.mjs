@@ -7,6 +7,7 @@ import { exec } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { collectPage, launchBrowser, writeJson } from './collect.mjs';
+import { DEFAULT_FILTER } from './classify.mjs';
 import { renderReport } from './report.mjs';
 
 const TARGETS = [
@@ -24,7 +25,7 @@ const run = { startedAt: new Date().toISOString(), pages: [] };
 try {
   for (const t of TARGETS) {
     process.stdout.write(`  - ${t.label} ... `);
-    const r = await collectPage(browser, t, { outDir });
+    const r = await collectPage(browser, t, { outDir, filter: DEFAULT_FILTER });
     run.pages.push(r);
     console.log(`${r.status} / 상품 ${r.items.length}개 / 자사 ${r.items.filter((i) => i.side === 'own').length} / 경쟁사 ${r.items.filter((i) => i.side === 'competitor').length}${r.reason ? ` / ${r.reason}` : ''}`);
     await new Promise((res) => setTimeout(res, 3000)); // 사이트 부담을 줄이기 위해 페이지 사이 3초 대기

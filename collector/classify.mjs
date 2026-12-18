@@ -51,3 +51,25 @@ export function classify({ name, brand }, keywords = DEFAULT_KEYWORDS) {
   results.sort((a, b) => b.score - a.score || b.keyword.length - a.keyword.length);
   return { side: results[0].side, keyword: results[0].keyword, basis: results[0].basis };
 }
+
+/**
+ * 상품 유형 필터: 객실·숙박 상품은 빼고 입장권·이용권만 남기기
+ *  - exclude 단어가 상품명에 있으면 제외 (객실+입장권 패키지도 숙박 상품으로 보고 제외)
+ *  - strict=true 이면 include 단어(입장권·이용권·종일권 등)가 있는 상품만 인정
+ *  - 브랜드명(예: 소노호텔앤리조트)은 검사하지 않고 상품명만 봅니다
+ */
+export const DEFAULT_FILTER = {
+  enabled: true,
+  strict: false,
+  include: ['입장권', '이용권', '종일권', '오후권', '야간권', '자유이용권', '리프트', '시즌권', '탑승권', '티켓', '패스', '관람권', '할인권', '왕복권'],
+  exclude: ['객실', '숙박', '숙소', '1박', '2박', '3박', '투숙', '체크인', '조식', '룸', '스위트', '디럭스', '스탠다드', '콘도', '펜션', '호캉스', '스테이', '소노벨', '소노캄', '소노펠리체', '소노문', '빌라'],
+};
+
+export function passesFilter(name, filter = DEFAULT_FILTER) {
+  if (!filter || !filter.enabled) return { pass: true, reason: null };
+  const n = (name || '').replace(/\s+/g, '');
+  const hitEx = (filter.exclude || []).find((w) => w && n.includes(w.replace(/\s+/g, '')));
+  if (hitEx) return { pass: false, reason: `제외어 '${hitEx}'` };
+  if (filter.strict && !(filter.include || []).some((w) => w && n.includes(w.replace(/\s+/g, '')))) return { pass: false, reason: '입장권 관련 단어 없음' };
+  return { pass: true, reason: null };
+}

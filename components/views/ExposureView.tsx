@@ -99,7 +99,7 @@ function RunStatus({ run }: { run?: CollectRun }) {
             <td><span className={`badge ${STATUS[p.status][1]}`}>{STATUS[p.status][0]}</span></td>
             <td className="num">{p.totalProducts}</td><td className="num">{p.sections.length}</td>
             <td className="num">{p.items.filter((i) => i.side === 'own').length}</td><td className="num">{p.items.filter((i) => i.side === 'competitor').length}</td>
-            <td className="small">{p.reason && <div>{p.reason}</div>}<div className="muted">{p.robots?.summary}</div></td>
+            <td className="small">{p.reason && <div>{p.reason}</div>}{!!p.filteredOut && <div>객실 등 필터 제외 {p.filteredOut}개</div>}<div className="muted">{p.robots?.summary}</div></td>
             <td>{p.screenshot ? <a className="btn sm" href={`/api/exposure/shot/${p.screenshot}`} target="_blank" rel="noopener noreferrer"><Camera size={13} />보기</a> : '-'}</td>
           </tr>))}</tbody>
       </table></div>
@@ -260,6 +260,14 @@ function SettingsPanel({ d, reload }: { d: Data; reload: () => Promise<void> }) 
   const [own, setOwn] = useState(d.keywords.own.join('\n'));
   const [comp, setComp] = useState(d.keywords.competitor.join('\n'));
   const [note, setNote] = useState('');
+  const [flt, setFlt] = useState({ ...d.filter, includeText: d.filter.include.join(', '), excludeText: d.filter.exclude.join(', ') });
+  async function saveFilter() {
+    const split = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+    const res = await fetch('/api/exposure/keywords', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filter: { enabled: flt.enabled, strict: flt.strict, include: split(flt.includeText), exclude: split(flt.excludeText) } }) });
+    const j = await res.json();
+    setNote(res.ok ? `상품 유형 필터를 저장했습니다.${j.removed ? ` 기존 노출 기록에서 ${j.removed}개를 제외했습니다.` : ''} 다음 수집부터 적용됩니다.` : j.error);
+    await reload();
+  }
   const byChannel = useMemo(() => { const m = new Map<string, WatchTarget[]>(); for (const t of d.targets) m.set(t.channel, [...(m.get(t.channel) ?? []), t]); return [...m.entries()]; }, [d.targets]);
   async function saveTarget(t: Partial<WatchTarget> & { url: string }) {
     const res = await fetch('/api/exposure/targets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) });
@@ -303,6 +311,18 @@ function SettingsPanel({ d, reload }: { d: Data; reload: () => Promise<void> }) 
           <div className="field"><label style={{ color: OWN }}>자사 키워드</label><textarea rows={8} value={own} onChange={(e) => setOwn(e.target.value)} className="kw" /></div>
           <div className="field"><label style={{ color: COMP }}>경쟁사 키워드</label><textarea rows={8} value={comp} onChange={(e) => setComp(e.target.value)} className="kw" /></div>
         </div>
+      </div>
+      <div className="card mt"><h2>상품 유형 필터 <span className="sub">객실·숙박 상품은 빼고 입장권·이용권만 집계</span>
+        <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={saveFilter}><Save size={15} />필터 저장</button></h2>
+        <div style={{ display: 'flex', gap: 20, marginBottom: 12 }} className="small">
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={flt.enabled} onChange={(e) => setFlt({ ...flt, enabled: e.target.checked })} /><b>필터 사용</b> (제외 단어가 상품명에 있으면 빼기)</label>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={flt.strict} disabled={!flt.enabled} onChange={(e) => setFlt({ ...flt, strict: e.target.checked })} /><b>엄격 모드</b> (아래 입장권 단어가 있는 상품만 인정)</label>
+        </div>
+        <div className="grid g2">
+          <div className="field"><label>제외 단어 (객실·숙박) – 쉼표 구분</label><textarea rows={3} className="kw" value={flt.excludeText} onChange={(e) => setFlt({ ...flt, excludeText: e.target.value })} /></div>
+          <div className="field"><label>입장권 단어 (엄격 모드에서 사용) – 쉼표 구분</label><textarea rows={3} className="kw" value={flt.includeText} onChange={(e) => setFlt({ ...flt, includeText: e.target.value })} /></div>
+        </div>
+        <p className="small muted" style={{ margin: '6px 0 0' }}>상품명만 검사하고 브랜드명(예: 소노호텔앤리조트)은 검사하지 않습니다. &apos;객실+워터파크 입장권&apos; 같은 패키지는 숙박 상품으로 보고 제외합니다. 저장하면 이미 쌓인 노출 기록에도 바로 적용됩니다.</p>
       </div>
       <div className="card mt"><h2>수집 방식 안내</h2>
         <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>

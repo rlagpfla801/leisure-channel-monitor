@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { classify, DEFAULT_KEYWORDS } from './classify.mjs';
+import { classify, DEFAULT_KEYWORDS, DEFAULT_FILTER, passesFilter } from './classify.mjs';
 import { checkRobots } from './robots.mjs';
 import { extractInPage, siteFor } from './sites/index.mjs';
 
@@ -36,7 +36,7 @@ async function autoScroll(page, maxSteps = 40) {
  * @param {{ url: string, label?: string }} target
  * @param {{ keywords?: {own:string[],competitor:string[]}, outDir: string }} opts
  */
-export async function collectPage(browser, target, { keywords = DEFAULT_KEYWORDS, outDir }) {
+export async function collectPage(browser, target, { keywords = DEFAULT_KEYWORDS, outDir, filter = null }) {
   const startedAt = new Date().toISOString();
   const site = siteFor(target.url);
   const base = { url: target.url, label: target.label ?? target.url, channel: site.name, startedAt, mode: '비로그인 새 브라우저' };
@@ -70,7 +70,12 @@ export async function collectPage(browser, target, { keywords = DEFAULT_KEYWORDS
     const shot = path.join(outDir, `${slug}.jpg`);
     const height = await page.evaluate(() => document.body.scrollHeight);
     await page.screenshot({ path: shot, type: 'jpeg', quality: 55, fullPage: height <= 16000, clip: height > 16000 ? { x: 0, y: 0, width: 1440, height: 16000 } : undefined }).catch(() => {});
-    const items = raw.map((it) => ({ ...it, ...classify({ name: it.name ?? '', brand: it.brand ?? '' }, keywords) }));
+    const items = raw.map((it) => {
+      const c = classify({ name: it.name ?? '', brand: it.brand ?? '' }, keywords);
+      // 필터 옵션을 준 경우(단독 테스트): 객실 등 제외 대상은 구분을 비우고 사유를 남김
+      if (filter && c.side) { const f = passesFilter(it.name, filter); if (!f.pass) return { ...it, side: null, keyword: c.keyword, basis: `상품 유형 필터로 제외 (${f.reason})` }; }
+      return { ...it, ...c };
+    });
     return {
       ...base, robots, httpStatus, pageTitle: title,
       status: items.length ? 'success' : 'no_products',

@@ -15,6 +15,9 @@ export interface WatchTarget {
 
 export interface Keywords { own: string[]; competitor: string[] }
 
+/** 상품 유형 필터 (객실 제외, 입장권만) */
+export interface ProductFilter { enabled: boolean; strict: boolean; include: string[]; exclude: string[] }
+
 /** 한 번의 수집에서 한 페이지에서 본 상품 (자사·경쟁사 일치 상품만 저장) */
 export interface SeenItem {
   section: string;
@@ -45,6 +48,7 @@ export interface PageRun {
   mode: string;               // 비로그인 새 브라우저
   screenshot: string | null;  // local-data/shots/ 파일명
   totalProducts: number;      // 페이지에서 추출한 전체 상품 수
+  filteredOut?: number;       // 키워드는 맞지만 상품 유형 필터(객실 등)로 제외된 수
   sections: string[];         // 페이지에서 확인된 구좌 목록
   items: SeenItem[];
   startedAt: string;
@@ -89,6 +93,7 @@ export interface ExposureDb {
   version: 1;
   targets: WatchTarget[];
   keywords: Keywords;
+  filter: ProductFilter;
   runs: CollectRun[];
   exposures: Exposure[];
 }

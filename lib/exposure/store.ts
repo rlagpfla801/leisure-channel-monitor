@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { CollectRun, Exposure, ExposureDb, Keywords, PageRun, WatchTarget } from './types';
+import type { CollectRun, Exposure, ExposureDb, Keywords, PageRun, ProductFilter, WatchTarget } from './types';
 
 export const DATA_DIR = path.join(process.cwd(), 'local-data');
 export const SHOT_DIR = path.join(DATA_DIR, 'shots');
@@ -14,6 +14,22 @@ export const DEFAULT_KEYWORDS: Keywords = {
   own: ['소노', '비발디파크', '오션월드', '스노위랜드', '삼악산 케이블카', '오션어드벤처', '오션플레이'],
   competitor: ['휘닉스파크', '용평리조트', '엘리시안강촌', '웰리힐리파크', '캐리비안베이', '하이원리조트', '롯데워터파크'],
 };
+
+export const DEFAULT_FILTER: ProductFilter = {
+  enabled: true,
+  strict: false,
+  include: ['입장권', '이용권', '종일권', '오후권', '야간권', '자유이용권', '리프트', '시즌권', '탑승권', '티켓', '패스', '관람권', '할인권', '왕복권'],
+  exclude: ['객실', '숙박', '숙소', '1박', '2박', '3박', '투숙', '체크인', '조식', '룸', '스위트', '디럭스', '스탠다드', '콘도', '펜션', '호캉스', '스테이', '소노벨', '소노캄', '소노펠리체', '소노문', '빌라'],
+};
+
+/** collector/classify.mjs 의 passesFilter 와 같은 규칙 (저장된 노출에 즉시 재적용할 때 사용) */
+export function passesFilter(name: string | null, f: ProductFilter): boolean {
+  if (!f.enabled) return true;
+  const n = (name ?? '').replace(/\s+/g, '');
+  if (f.exclude.some((w) => w && n.includes(w.replace(/\s+/g, '')))) return false;
+  if (f.strict && !f.include.some((w) => w && n.includes(w.replace(/\s+/g, '')))) return false;
+  return true;
+}
 
 const now = () => new Date().toISOString();
 const DEFAULT_TARGETS: WatchTarget[] = [
@@ -31,9 +47,10 @@ export async function readDb(): Promise<ExposureDb> {
   try {
     const db = JSON.parse(await fs.readFile(DB_FILE, 'utf8')) as ExposureDb;
     db.keywords ??= DEFAULT_KEYWORDS;
+    db.filter ??= DEFAULT_FILTER;
     return db;
   } catch {
-    return { version: 1, targets: DEFAULT_TARGETS, keywords: DEFAULT_KEYWORDS, runs: [], exposures: [] };
+    return { version: 1, targets: DEFAULT_TARGETS, keywords: DEFAULT_KEYWORDS, filter: DEFAULT_FILTER, runs: [], exposures: [] };
   }
 }
 

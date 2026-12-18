@@ -26,20 +26,23 @@ export async function POST(req: Request) {
     if (!targets.length) return NextResponse.json({ error: '수집할 URL이 없습니다. 모니터링 설정에서 URL을 등록하세요.' }, { status: 400 });
     await fs.mkdir(SHOT_DIR, { recursive: true });
     // @ts-ignore – 순수 JS 수집 모듈
+    const { passesFilter } = await import(/* webpackIgnore: true */ pathToFileURL(path.join(process.cwd(), 'collector', 'classify.mjs')).href);
     const { collectPage, launchBrowser } = await import(/* webpackIgnore: true */ pathToFileURL(path.join(process.cwd(), 'collector', 'collect.mjs')).href);
     const browser = await launchBrowser({ headless: process.env.COLLECT_HEADLESS === '1' });
     const run: CollectRun = { id: `r-${Date.now().toString(36)}`, startedAt: new Date().toISOString(), finishedAt: '', trigger: 'manual', pages: [] };
     try {
       for (const t of targets) {
         const r = await collectPage(browser, { url: t.url, label: t.label }, { keywords: db.keywords, outDir: SHOT_DIR });
-        const items: SeenItem[] = (r.items as any[]).filter((i) => i.side).map((i) => ({
+        const matched = (r.items as any[]).filter((i) => i.side);
+        const kept = matched.filter((i) => passesFilter(i.name, db.filter).pass);
+        const items: SeenItem[] = kept.map((i) => ({
           section: i.section, positionInSection: i.positionInSection, positionOnPage: i.positionOnPage, name: i.name, brand: i.brand,
           price: i.price, originalPrice: i.originalPrice, discountRate: i.discountRate, url: i.url, isAd: i.isAd, side: i.side, keyword: i.keyword, basis: i.basis,
         }));
         const page: PageRun = {
           targetId: t.id, label: t.label, channel: t.channel, url: t.url, pageType: t.pageType,
           status: r.status, reason: r.reason ?? null, httpStatus: r.httpStatus ?? null, robots: r.robots ?? null, mode: r.mode,
-          screenshot: r.screenshot ?? null, totalProducts: r.items.length, sections: [...new Set((r.items as any[]).map((i) => i.section))] as string[],
+          screenshot: r.screenshot ?? null, totalProducts: r.items.length, filteredOut: matched.length - kept.length, sections: [...new Set((r.items as any[]).map((i) => i.section))] as string[],
           items, startedAt: r.startedAt, finishedAt: r.finishedAt,
         };
         run.pages.push(page);
