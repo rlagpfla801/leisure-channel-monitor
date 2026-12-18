@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { LayoutDashboard, Radar, Swords, Store, LineChart, Settings, ChevronDown, ScanEye } from 'lucide-react';
 import CommandPalette, { PALETTE_EVENT } from './CommandPalette';
+import { APP_VERSION } from '@/lib/version';
 
 export const NAV = [
   { section: '노출 모니터링', items: [
@@ -46,7 +47,7 @@ export default function Sidebar() {
           })}
         </div>
       ))}
-      <div className="side-foot"><span className="dot" />수집 상태는 설정에서 확인</div>
+      <div className="side-foot"><span className="dot" />버전 {APP_VERSION}</div>
     </aside>
   );
 }
