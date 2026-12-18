@@ -94,3 +94,5 @@ lib/store.ts         저장소 (Supabase 또는 메모리)
 lib/sample-data.ts   샘플 데이터 (화면 시연용)
 supabase/schema.sql  DB 스키마
 ```
+
+> 참고: Vercel 무료(Hobby) 플랜은 비공개 저장소에서 프로젝트 소유자 본인 GitHub 계정으로 작성된 커밋만 자동 배포합니다.
