@@ -13,10 +13,13 @@ const channelOf = (url: string) => {
   if (/coupang\.com$/.test(h)) return '쿠팡';
   if (/ssg\.com$/.test(h)) return 'SSG';
   if (/lotteon\.com$/.test(h)) return '롯데ON';
-  if (/naver\.com$/.test(h)) return '네이버';
+  if (/naver\.com$/.test(h)) return '네이버쇼핑';
   if (/(interpark|nol)\./.test(h)) return '인터파크(NOL)';
   if (/yanolja\.com$/.test(h)) return '야놀자';
-  if (/kakao\.com$/.test(h)) return '카카오';
+  if (/kakao\.com$/.test(h)) return '카카오톡 쇼핑';
+  if (/(yeogi\.com|goodchoice\.kr)$/.test(h)) return '여기어때';
+  if (/klook\.com$/.test(h)) return '클룩';
+  if (/kkday\.com$/.test(h)) return 'KKday';
   return h.replace(/^www\./, '');
 };
 
