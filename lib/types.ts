@@ -4,7 +4,7 @@ export type ChannelId =
 
 /** 채널 수집 방식 */
 export type CollectMethod =
-  | 'naver_api'      // 네이버 쇼핑 검색 API (입점 판매처 포함)
+  | 'naver_api'      // 네이버 API HUB 웹·블로그·카페 검색 (쇼핑 검색 API는 2026-07-31 종료)
   | 'official_api'   // 해당 쇼핑몰 공식 오픈API
   | 'partner_api'    // 제휴 계약 후 제공되는 파트너 API
   | 'unavailable';   // 허용된 수집 경로 없음 → 수집 불가

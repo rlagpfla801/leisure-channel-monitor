@@ -15,7 +15,7 @@ export const elevenstCollector: Collector = {
   channels: ['11st'],
   isReady: () => Boolean(process.env.ELEVENST_API_KEY),
   readinessMessage() {
-    return this.isReady() ? '연결됨' : 'ELEVENST_API_KEY 미설정 (네이버쇼핑 입점분은 네이버 API로 수집)';
+    return this.isReady() ? '연결됨' : 'ELEVENST_API_KEY 미설정 (웹 검색 탐지분은 API HUB로 수집)';
   },
   async search(query: string): Promise<RawItem[]> {
     const url = `http://openapi.11st.co.kr/openapi/OpenApiService.tmall?key=${process.env.ELEVENST_API_KEY}&apiCode=ProductSearch&keyword=${encodeURIComponent(query)}&pageSize=100`;

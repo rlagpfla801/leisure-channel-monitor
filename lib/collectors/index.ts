@@ -18,11 +18,11 @@ export function collectorStatuses(): CollectorStatus[] {
     const direct = COLLECTORS.find((col) => col.channels.includes(c.id) && col.method !== 'naver_api' && col.isReady());
     if (direct) return { channel: c.id, method: direct.method, ready: true, state: 'ready', message: `${direct.name} 연결됨` };
     if (naverCollector.channels.includes(c.id) && naverCollector.isReady()) {
-      return { channel: c.id, method: 'naver_api', ready: true, state: 'ready', message: '네이버쇼핑 입점 상품으로 수집' };
+      return { channel: c.id, method: 'naver_api', ready: true, state: 'ready', message: '네이버 API HUB 웹·블로그·카페 검색으로 판매 링크·재판매 언급 탐지 (가격은 요약문 기준, 추정)' };
     }
     const viaNaver = naverCollector.channels.includes(c.id);
     const own = COLLECTORS.find((col) => col.channels.includes(c.id) && col.method !== 'naver_api');
-    const how = viaNaver ? '네이버 검색 API 키(NAVER_CLIENT_ID/SECRET)를 넣으면 바로 수집' : own?.readinessMessage() ?? '';
+    const how = viaNaver ? '네이버 API HUB 키(NAVER_API_HUB_CLIENT_ID/SECRET)를 넣으면 웹·블로그·카페 언급 탐지 시작 (쇼핑 검색 API는 2026-07-31 종료)' : own?.readinessMessage() ?? '';
     return { channel: c.id, method: c.method, ready: false, state: 'pending', message: `API 키 연결 필요 – ${how}` };
   });
 }
@@ -93,7 +93,7 @@ export async function runSearch(input: SearchInput): Promise<SearchOutput> {
       collectedAt: now,
       status: '판매 중',
       // 상세페이지 직링크가 아니면 확인됨이라도 추정으로 낮춤
-      matchType: isDirectProductUrl(r.url) ? match.type : '추정',
+      matchType: !r.forceEstimated && isDirectProductUrl(r.url) ? match.type : '추정',
       matchScore: match.score,
       origin: 'live',
       externalId: r.externalId ?? null,

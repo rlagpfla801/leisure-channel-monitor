@@ -8,7 +8,7 @@ import type { ChannelId } from '@/lib/types';
 
 const ENV = [
   { k: 'NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY', d: 'DB 저장 (상품·가격 이력·설정)', link: 'https://supabase.com/dashboard' },
-  { k: 'NAVER_CLIENT_ID / NAVER_CLIENT_SECRET', d: '네이버쇼핑 검색 API – G마켓·옥션·11번가·SSG·롯데ON·인터파크 등 입점 판매처 포함', link: 'https://developers.naver.com/apps' },
+  { k: 'NAVER_API_HUB_CLIENT_ID / NAVER_API_HUB_CLIENT_SECRET', d: '네이버 API HUB 검색(웹문서·블로그·카페) – 판매 링크·재판매 언급 탐지. 쇼핑 검색 API는 2026-07-31 종료', link: 'https://www.ncloud.com/product/applicationService/naverApiHub' },
   { k: 'ELEVENST_API_KEY', d: '11번가 오픈API 상품검색', link: 'https://openapi.11st.co.kr' },
   { k: 'COUPANG_ACCESS_KEY / COUPANG_SECRET_KEY', d: '쿠팡 파트너스 Open API', link: 'https://partners.coupang.com' },
   { k: 'KLOOK_AFFILIATE_API_KEY / KLOOK_API_ENDPOINT', d: '클룩 제휴 API (제휴 계약 필요)', link: 'https://affiliate.klook.com' },
@@ -33,12 +33,14 @@ export default function SettingsView({ settings, statuses, db, liveReady }: AllD
         <div className="card guide">
           <h2>실제 데이터 수집 시작하기 <span className="sub">지금은 API 키가 없어 &apos;연결 필요&apos; 상태입니다. 오류가 아니라 키를 기다리는 상태예요.</span></h2>
           <ol>
-            <li><b>네이버 검색 API 키 발급</b> – <a href="https://developers.naver.com/apps/#/register" target="_blank" rel="noopener noreferrer">developers.naver.com</a> → Application 등록 → 사용 API에서 <b>검색</b> 선택 → 환경은 <b>WEB 설정</b>, 서비스 URL에 이 사이트 주소 입력 → 등록 후 <b>Client ID</b>와 <b>Client Secret</b> 복사</li>
-            <li><b>Vercel에 키 입력</b> – Vercel 프로젝트 → Settings → Environment Variables에서 <code className="env">NAVER_CLIENT_ID</code>, <code className="env">NAVER_CLIENT_SECRET</code> 두 개를 추가 (Environment는 Production 체크)</li>
-            <li><b>재배포</b> – Deployments 탭 → 맨 위 배포의 ⋯ → <b>Redeploy</b>. 1~2분 뒤 이 화면에서 G마켓·옥션·11번가·네이버쇼핑·SSG·롯데ON·인터파크 등 11개 채널이 &apos;수집 중&apos;으로 바뀝니다.</li>
+            <li><b>네이버 클라우드 가입</b> – <a href="https://www.ncloud.com" target="_blank" rel="noopener noreferrer">ncloud.com</a>에 네이버 아이디로 가입 → 결제수단(카드) 등록. 검색 API는 현재 한시 무료입니다.</li>
+            <li><b>API HUB 이용 신청</b> – 콘솔 → Services → Application Services → <b>NAVER API HUB</b> → Subscription에서 이용 신청·약관 동의</li>
+            <li><b>Application 등록</b> – NAVER API HUB → Application → 등록 → API에서 <b>검색</b>(웹문서·블로그·카페글) 선택 → 저장 후 <b>인증 정보</b>에서 Client ID와 Client Secret 복사</li>
+            <li><b>Vercel에 키 입력</b> – Vercel 프로젝트 → Settings → Environment Variables에서 <code className="env">NAVER_API_HUB_CLIENT_ID</code>, <code className="env">NAVER_API_HUB_CLIENT_SECRET</code> 추가 (Production 체크)</li>
+            <li><b>재배포</b> – Deployments → 맨 위 배포의 ⋯ → <b>Redeploy</b>. 1~2분 뒤 이 화면에서 채널들이 &apos;수집 중&apos;으로 바뀝니다.</li>
             <li><b>(선택) 기록 저장</b> – 가격 이력을 계속 쌓으려면 Supabase를 연결하세요 (README 3번).</li>
           </ol>
-          <p className="small muted" style={{ margin: '8px 0 0' }}>카카오톡 쇼핑·야놀자·여기어때는 공개 API가 없어 키를 넣어도 &apos;수집 불가&apos;로 남습니다. 쿠팡·11번가·클룩·KKday는 각 사 파트너 API 키를 추가로 넣으면 직접 수집이 더해집니다.</p>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>네이버 쇼핑 검색 API는 2026-07-31 종료되어 developers.naver.com에서는 더 이상 신청할 수 없습니다. API HUB 검색 결과는 판매 링크·블로그·카페 요약문에서 가격을 읽기 때문에 모두 &apos;추정&apos;으로 표시되며, 판매 페이지에서 확인이 필요합니다. 카카오톡 쇼핑·야놀자·여기어때는 공개 API가 없어 키를 넣어도 &apos;수집 불가&apos;로 남습니다. 쿠팡·11번가·클룩·KKday는 각 사 파트너 API 키를 추가로 넣으면 직접 수집이 더해집니다.</p>
         </div>
       )}
       <div className="grid g3 mt">

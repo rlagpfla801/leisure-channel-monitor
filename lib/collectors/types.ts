@@ -10,6 +10,8 @@ export interface RawItem {
   url: string;
   seller?: string | null;
   externalId?: string | null;
+  /** 가격이 요약문 추출 등 불확실한 값이면 true → 항상 '추정' */
+  forceEstimated?: boolean;
 }
 
 export interface Collector {
