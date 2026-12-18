@@ -184,3 +184,4 @@ kbd { font-family: var(--sans); font-size: 10.5px; border: 1px solid var(--line)
 .card.guide { border-color: var(--accent-line); background: linear-gradient(180deg, var(--accent-soft), #fff 60%); }
 .card.guide ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.6; }
 .verify-note { margin-top: 3px; font-size: 11px; color: var(--ink-3, #8a94a6); white-space: nowrap; }
+textarea.kw { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font: inherit; font-size: 13px; line-height: 1.6; resize: vertical; }

@@ -2,11 +2,14 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
-import { LayoutDashboard, Radar, Swords, Store, LineChart, Settings, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, Radar, Swords, Store, LineChart, Settings, ChevronDown, ScanEye } from 'lucide-react';
 import CommandPalette, { PALETTE_EVENT } from './CommandPalette';
 
 export const NAV = [
-  { section: '모니터링', items: [
+  { section: '노출 모니터링', items: [
+    { href: '/exposure', label: '상품 노출 구좌', icon: ScanEye },
+  ] },
+  { section: '가격 모니터링', items: [
     { href: '/', label: '대시보드', icon: LayoutDashboard },
     { href: '/own', label: '우리 시설 노출', icon: Radar },
     { href: '/competitor', label: '경쟁시설 가격', icon: Swords },
