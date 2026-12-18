@@ -10,6 +10,7 @@ import type { AllData } from '@/lib/server-data';
 import type { ChannelId, Listing, SupplyTarget } from '@/lib/types';
 import type { FacilitySearchResult } from '@/lib/search';
 import ListingTable from '../ListingTable';
+import { PALETTE_EVENT } from '../CommandPalette';
 import SearchStatus from '../SearchStatus';
 import { ChannelPriceChart, HistoryChart } from '../charts';
 import { SampleBanner, Stat } from '../ui';
@@ -36,7 +37,17 @@ export default function OwnView({ targets: initialTargets, history, liveReady }:
       setResult(json); setOptKey('');
     } catch (e) { setErr((e as Error).message); } finally { setLoading(false); }
   }
-  useEffect(() => { if (first) search(fromTarget(first)); /* eslint-disable-next-line */ }, []);
+  useEffect(() => {
+    const fromQuery = (q: string): Form => ({ ...form, facility: q.split(' ')[0], keyword: q, productName: q.split(' ').slice(1).join(' ') });
+    const pending = (window as any).__lmQuery;
+    (window as any).__lmQuery = null;
+    if (pending?.page === '/own') { const f = fromQuery(pending.q); setForm(f); search(f); }
+    else if (first) search(fromTarget(first));
+    const onQ = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.page === '/own') { const f = fromQuery(d.q); setForm(f); search(f); } };
+    addEventListener(PALETTE_EVENT, onQ);
+    return () => removeEventListener(PALETTE_EVENT, onQ);
+    /* eslint-disable-next-line */
+  }, []);
 
   async function saveTarget() {
     const res = await fetch('/api/targets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, supplyPrice: Number(form.supplyPrice) }) });
@@ -102,7 +113,7 @@ export default function OwnView({ targets: initialTargets, history, liveReady }:
       {result && (
         <>
           <div className="mt"><SearchStatus statuses={result.statuses} errors={result.errors} mode={result.mode} /></div>
-          <div className="card mt" style={{ padding: '12px 16px', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="card strip mt" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             <b style={{ fontSize: 13 }}>비교 기준 옵션</b>
             <div className="chips">
               {optionGroups.map((o) => <button key={o.optionKey} className={`chip ${effKey === o.optionKey ? 'on' : ''}`} onClick={() => setOptKey(o.optionKey)}>{o.label} <span className="muted">{o.count}</span></button>)}

@@ -7,7 +7,7 @@ import type { CollectorStatus } from '@/lib/types';
 export default function SearchStatus({ statuses, errors, mode }: { statuses: CollectorStatus[]; errors?: { collector: string; message: string }[]; mode: 'live' | 'sample' }) {
   const unavailable = statuses.filter((s) => !s.ready);
   return (
-    <div className="card" style={{ padding: '12px 16px' }}>
+    <div className="card strip">
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
         <b>수집 범위</b>
         <span>수집 가능 <b>{statuses.length - unavailable.length}</b>개 채널</span>

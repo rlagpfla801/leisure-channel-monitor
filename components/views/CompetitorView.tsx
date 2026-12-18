@@ -6,6 +6,7 @@ import { won } from '@/lib/format';
 import type { AllData } from '@/lib/server-data';
 import type { FacilitySearchResult } from '@/lib/search';
 import ListingTable from '../ListingTable';
+import { PALETTE_EVENT } from '../CommandPalette';
 import SearchStatus from '../SearchStatus';
 import { ChannelPriceChart, HistoryChart, PairBarChart, SingleBarChart } from '../charts';
 import { SampleBanner, Stat } from '../ui';
@@ -33,7 +34,16 @@ export default function CompetitorView({ listings, history, settings, liveReady 
       setResult(json); setFacility(fac);
     } catch (e) { setErr((e as Error).message); } finally { setLoading(false); }
   }
-  useEffect(() => { search(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => {
+    // ⌘K 통합 검색에서 넘어온 시설명이 있으면 그 시설로 바로 조사
+    const pending = (window as any).__lmQuery;
+    (window as any).__lmQuery = null;
+    search(pending?.page === '/competitor' ? pending.q : undefined);
+    const onQ = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.page === '/competitor') search(d.q); };
+    addEventListener(PALETTE_EVENT, onQ);
+    return () => removeEventListener(PALETTE_EVENT, onQ);
+    /* eslint-disable-next-line */
+  }, []);
 
   const rows = result?.listings ?? [];
   const stats = priceStats(rows);
@@ -53,6 +63,7 @@ export default function CompetitorView({ listings, history, settings, liveReady 
       </div>
       <SampleBanner show={!liveReady} text="아래 가격은 화면 설계를 위한 가상 예시이며 실제 판매 가격이 아닙니다. API 키를 설정하면 실제 수집 데이터로 바뀝니다." />
       <div className="card">
+        <h2>시설 조사 <span className="sub">시설명을 직접 입력하거나 아래에서 선택</span></h2>
         <div className="form-row" style={{ gridTemplateColumns: '1fr auto' }}>
           <div className="field"><label>시설명 (직접 입력 가능)</label><input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} placeholder="예: 캐리비안베이" /></div>
           <button className="btn primary" onClick={() => search()} disabled={loading}>{loading ? <Loader2 size={15} /> : <Search size={15} />}조사하기</button>

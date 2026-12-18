@@ -27,13 +27,27 @@ export default function DashboardView({ listings, history, targets, settings, st
 
   return (
     <>
-      <div className="topbar">
-        <div><h1>대시보드</h1><p>레저시설 온라인 판매채널 · 특가 현황 요약</p></div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link href="/own" className="btn primary" style={{ textDecoration: 'none' }}><Radar size={15} />우리 상품 노출 검색</Link>
-          <Link href="/competitor" className="btn" style={{ textDecoration: 'none' }}>경쟁시설 검색</Link>
+      <section className="hero">
+        <div>
+          <span className="eyebrow-tag">LIVE MONITOR</span>
+          <h1>우리 상품이 어디서, 얼마에<br />팔리고 있는지 한눈에.</h1>
+          <p>특가 공급 상품의 재판매 노출과 경쟁시설의 채널별 가격·옵션을 매일 수집해 비교합니다.</p>
+          <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+            <Link href="/own" className="btn primary"><Radar size={15} />우리 상품 노출 검색</Link>
+            <Link href="/competitor" className="btn">경쟁시설 검색</Link>
+          </div>
         </div>
-      </div>
+        <div className="terminal">
+          <div className="term-bar"><i /><i /><i /><span>monitor — zsh</span></div>
+          <pre>{`$ monitor --facility 비발디파크 --channel all
+> 채널 ${settings.enabledChannels.length}개 · 시설 ${facilities.size}개 스캔
+> 판매 중 상품 ......... ${onSale.length}건
+> 비발디파크 노출 ...... ${ownListings.length}건
+> 경쟁시설 특가 ........ ${specials.length}건
+> 최저가 ............... ${won(minL?.price)}
+`}<span className="cursor">█</span></pre>
+        </div>
+      </section>
       <SampleBanner show={hasSample && !liveReady} />
 
       <div className="grid g6">
