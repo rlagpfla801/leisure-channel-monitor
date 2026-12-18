@@ -79,7 +79,7 @@ export default function SalesSection() {
   if (!s || !calc) return (
     <div className="card mt">{header}
       {msg && <div className="sample-banner" style={msg.t === 'ok' ? okStyle : undefined}>{msg.s}</div>}
-      <p className="small muted" style={{ margin: 0 }}>아직 올린 판매 파일이 없습니다. 매일 받는 데일리 판매 파일(xlsx)이나 [양식]에 맞춘 파일을 올리면, 이 아래에 금년·전년 매출 비교와 판매 일정별 노출 수집 결과가 함께 표시됩니다. 파일은 이 PC의 local-data 폴더에만 저장됩니다.</p>
+      <p className="small muted" style={{ margin: 0 }}>아직 올린 판매 파일이 없습니다. 매일 받는 「동계 온라인영업 데일리 판매 현황」 엑셀을 그대로 올리면 ([일별 실적 현황]·[채널별] 시트를 자동으로 읽음), 이 아래에 금년·전년 매출 비교와 판매 일정별 노출 수집 결과가 함께 표시됩니다. 파일은 이 PC의 local-data 폴더에만 저장됩니다.</p>
     </div>
   );
 
