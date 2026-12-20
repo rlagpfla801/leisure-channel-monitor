@@ -9,7 +9,9 @@ import { APP_VERSION } from '@/lib/version';
 export const NAV = [
   { section: '노출 모니터링', items: [
     { href: '/exposure', label: '상품 노출 구좌', icon: ScanEye },
-    { href: '/sales', label: '판매 실적', icon: Receipt },
+  ] },
+  { section: '데일리 판매 실적', items: [
+    { href: '/sales', label: '판매 실적 현황', icon: Receipt },
   ] },
   { section: '가격 모니터링', items: [
     { href: '/', label: '대시보드', icon: LayoutDashboard },
