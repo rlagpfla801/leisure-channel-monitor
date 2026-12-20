@@ -1,5 +1,5 @@
 /** 등록 링크 판매가 확인 – 데이터 모델 */
-export const PRICE_CHANNELS = ['야놀자', '롯데ON', '쿠팡', '네이버플레이스', 'G마켓'] as const;
+export const PRICE_CHANNELS = ['야놀자', '롯데ON', '쿠팡', 'G마켓', '네이버쇼핑', '네이버플레이스'] as const;
 
 export interface PriceLink {
   id: string;

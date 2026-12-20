@@ -25,6 +25,7 @@ export default function ExposureView() {
   const [d, setD] = useState<Data | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('종합 현황');
   const [busy, setBusy] = useState(false);
+  const [scope, setScope] = useState<'all' | 'cq' | 'base'>('all');
   const [msg, setMsg] = useState<{ t: 'ok' | 'err'; s: string } | null>(null);
   const load = useCallback(async () => setD(await (await fetch('/api/exposure', { cache: 'no-store' })).json()), []);
   useEffect(() => { load(); }, [load]);
@@ -32,7 +33,7 @@ export default function ExposureView() {
   async function collect() {
     setBusy(true); setMsg(null);
     try {
-      const res = await fetch('/api/exposure/collect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = await fetch('/api/exposure/collect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(scope === 'all' ? {} : { targetIds: d!.targets.filter((t) => t.enabled && (scope === 'cq') === t.id.startsWith('t-cq-')).map((t) => t.id) }) });
       const j = await res.json();
       if (!res.ok) setMsg({ t: 'err', s: j.error });
       else {
@@ -53,6 +54,11 @@ export default function ExposureView() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span className="small muted">최종 수집 {fmt(last?.finishedAt)}</span>
           <a className="btn" href="/api/exposure/export"><Download size={15} />엑셀</a>
+          <select value={scope} onChange={(e) => setScope(e.target.value as typeof scope)} style={{ height: 32, border: '1px solid var(--line)', borderRadius: 7, padding: '0 8px', fontSize: 13 }} title="수집 범위">
+            <option value="all">전체 URL ({d.targets.filter((t) => t.enabled).length}개)</option>
+            <option value="cq">경쟁사 검색만 ({d.targets.filter((t) => t.enabled && t.id.startsWith('t-cq-')).length}개)</option>
+            <option value="base">경쟁사 검색 제외 ({d.targets.filter((t) => t.enabled && !t.id.startsWith('t-cq-')).length}개)</option>
+          </select>
           <button className="btn primary" onClick={collect} disabled={busy || !d.local}>{busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}{busy ? '수집 중… (브라우저 창을 닫지 마세요)' : '데이터 수집'}</button>
         </div>
       </div>

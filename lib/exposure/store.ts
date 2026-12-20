@@ -33,6 +33,15 @@ export function passesFilter(name: string | null, f: ProductFilter): boolean {
 
 const now = () => new Date().toISOString();
 const T = (id: string, channel: string, label: string, url: string, pageType: WatchTarget['pageType'], enabled = true): WatchTarget => ({ id, channel, label, url, pageType, enabled, createdAt: now() });
+/** 메인 채널별 검색결과 URL */
+const SEARCH_CH: [string, string, (q: string) => string][] = [
+  ['yanolja', '야놀자', (q) => `https://www.yanolja.com/search/${encodeURIComponent(q)}`],
+  ['lotteon', '롯데ON', (q) => `https://www.lotteon.com/search/search/search.ecn?render=search&platform=pc&q=${encodeURIComponent(q)}`],
+  ['coupang', '쿠팡', (q) => `https://www.coupang.com/np/search?q=${encodeURIComponent(q)}`],
+  ['gmarket', 'G마켓', (q) => `https://www.gmarket.co.kr/n/search?keyword=${encodeURIComponent(q)}`],
+  ['naver', '네이버쇼핑', (q) => `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(q)}`],
+];
+const COMPETITOR_SEARCH = () => SEARCH_CH.flatMap(([id, ch, url]) => DEFAULT_KEYWORDS.competitor.map((kw, i) => T(`t-cq-${id}-${i}`, ch, `${ch} 검색: ${kw}`, url(kw), '카테고리')));
 /** 처음 요청하신 판매채널 전체 (메인 페이지 기준 – 여행·레저·특가 페이지는 설정에서 추가·수정) */
 const DEFAULT_TARGETS: WatchTarget[] = [
   // ── G마켓 (메인은 참고용으로 꺼 둠. 레저·티켓 검색결과, 여행, 특가 위주)
@@ -83,8 +92,10 @@ const DEFAULT_TARGETS: WatchTarget[] = [
   T('t-klook-q-vivaldi', '클룩', '클룩 검색: 비발디파크', 'https://www.klook.com/ko/search/result/?query=%EB%B9%84%EB%B0%9C%EB%94%94%ED%8C%8C%ED%81%AC', '카테고리'),
   T('t-kkday-main', 'KKday', 'KKday 메인', 'https://www.kkday.com/ko', '메인', false),
   T('t-kkday-q-ski', 'KKday', 'KKday 검색: 스키', 'https://www.kkday.com/ko/product/productlist?keyword=%EC%8A%A4%ED%82%A4', '카테고리'),
+  // ── 경쟁사 이름 검색결과 (메인 채널 5곳 × 경쟁사 7곳) – 판매 중인 경쟁사 상품·가격을 가장 넓게 확인
+  ...COMPETITOR_SEARCH(),
 ];
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 /** Vercel 등 서버리스에서는 브라우저 수집·로컬 저장이 불가 → 로컬 전용 */
 export const isLocalRuntime = () => !process.env.VERCEL;
