@@ -29,6 +29,7 @@ const SEARCH_URL: Record<ChannelId, (q: string) => string> = {
   yeogi: (q) => `https://www.yeogi.com/domestic-accommodations?keyword=${encodeURIComponent(q)}`,
   klook: (q) => `https://www.klook.com/ko/search/result/?query=${encodeURIComponent(q)}`,
   kkday: (q) => `https://www.kkday.com/ko/product/productlist?keyword=${encodeURIComponent(q)}`,
+  naverplace: (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`,
   etc: (q) => `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(q)}`,
 };
 export const channelSearchUrl = (c: ChannelId, q: string) => SEARCH_URL[c](q);

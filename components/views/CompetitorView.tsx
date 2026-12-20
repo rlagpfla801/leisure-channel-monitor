@@ -63,7 +63,8 @@ export default function CompetitorView({ listings, history, settings, liveReady,
     const m = new Map<string, (typeof stored)[number]>();
     for (const l of [...(result?.listings ?? []), ...stored]) if (!m.has(l.id)) m.set(l.id, l);
     const all = [...m.values()].filter((l) => !local || l.exposure);
-    return local && dealOnly ? all.filter((l) => l.exposure?.isDeal) : all;
+    // 등록 링크에서 확인한 판매가는 특가 여부와 상관없이 항상 포함
+    return local && dealOnly ? all.filter((l) => l.exposure?.isDeal || l.exposure?.pageType === '가격 링크') : all;
   }, [result, listings, facility, q, local, dealOnly]);
   const facAll = useMemo(() => { const fac = (facility || q).trim(); return listings.filter((l) => l.exposure && (l.facility === fac || l.facility.includes(fac) || fac.includes(l.facility))); }, [listings, facility, q]);
   const lastSeen = facAll.reduce((a, l) => (l.collectedAt > a ? l.collectedAt : a), '');
@@ -119,6 +120,18 @@ export default function CompetitorView({ listings, history, settings, liveReady,
                     <td className="small">{new Date(l.collectedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{l.status !== '판매 중' && <div className="muted">노출 종료</div>}</td>
                     <td>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">열기</a> : '-'}</td></tr>))}
                   {!facAll.some((l) => l.exposure?.isDeal) && <tr><td colSpan={9} className="muted small" style={{ textAlign: 'center', padding: 24 }}>{facAll.length ? '노출은 확인됐지만 특가로 판단된 상품은 없습니다.' : '등록한 URL에서 이 경쟁시설 상품이 아직 확인되지 않았습니다. [상품 노출 구좌]에서 데이터 수집을 실행하거나 경쟁시설이 노출되는 특가·여행 페이지 URL을 추가하세요.'}</td></tr>}
+                </tbody></table></div></div>
+          )}
+          {local && (
+            <div className="card mt"><h2>{q} 등록 링크 판매가 <span className="sub">[가격 수집 설정]에 등록한 사이트별 링크에서 화면에 노출된 가격</span><a className="btn sm" style={{ marginLeft: 'auto' }} href="/settings">링크 등록·가격 수집 →</a></h2>
+              <div className="table-wrap"><table className="data">
+                <thead><tr><th>채널</th><th>링크 메모</th><th>상품명</th><th className="num">판매가</th><th className="num">정가 · 할인</th><th>가격 근거</th><th>확인 시각</th><th>상세</th></tr></thead>
+                <tbody>{facAll.filter((l) => l.exposure?.pageType === '가격 링크').sort((a, b) => a.price - b.price).map((l) => (
+                  <tr key={l.id}><td className="small"><b>{channelName(l.channel)}</b></td><td className="small">{l.exposure!.page}</td><td className="small title-cell">{l.title}</td>
+                    <td className="num"><b>{won(l.price)}</b></td><td className="num small">{l.originalPrice ? <>{won(l.originalPrice)} · {Math.round((1 - l.price / l.originalPrice) * 100)}%</> : '-'}</td>
+                    <td className="small">{l.exposure!.section}</td><td className="small">{new Date(l.collectedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                    <td>{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer">열기</a> : '-'}</td></tr>))}
+                  {!facAll.some((l) => l.exposure?.pageType === '가격 링크') && <tr><td colSpan={8} className="muted small" style={{ textAlign: 'center', padding: 24 }}>이 시설로 등록한 링크의 가격이 아직 없습니다. [가격 수집 설정]에서 야놀자·롯데ON·쿠팡·네이버플레이스·G마켓 링크를 넣고 [가격 수집]을 눌러 주세요.</td></tr>}
                 </tbody></table></div></div>
           )}
           <div className="grid g6 mt">

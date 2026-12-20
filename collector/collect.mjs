@@ -11,14 +11,14 @@ import { classify, DEFAULT_KEYWORDS, DEFAULT_FILTER, passesFilter } from './clas
 import { checkRobots } from './robots.mjs';
 import { extractInPage, siteFor } from './sites/index.mjs';
 
-const BLOCK_TEXT = /접근이\s*(제한|차단)|비정상적인\s*(접근|요청)|access denied|forbidden|too many requests|captcha|자동입력\s*방지|보안\s*문자|robot check/i;
+export const BLOCK_TEXT = /접근이\s*(제한|차단)|비정상적인\s*(접근|요청)|access denied|forbidden|too many requests|captcha|자동입력\s*방지|보안\s*문자|robot check/i;
 
 export async function launchBrowser({ headless = false } = {}) {
   const { chromium } = await import('playwright');
   return chromium.launch({ headless });
 }
 
-async function autoScroll(page, maxSteps = 40) {
+export async function autoScroll(page, maxSteps = 40) {
   let lastHeight = 0, stable = 0;
   for (let i = 0; i < maxSteps; i++) {
     await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.85)));

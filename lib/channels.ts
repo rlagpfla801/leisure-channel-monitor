@@ -24,6 +24,7 @@ export const CHANNELS: Channel[] = [
   { id: 'yeogi', name: '여기어때', type: '여행·레저', method: 'unavailable', aliases: ['여기어때', 'goodchoice'], note: '공개 API 없음 · 제휴 데이터 필요' },
   { id: 'klook', name: '클룩', type: '여행·레저', method: 'partner_api', aliases: ['클룩', 'klook'], note: '클룩 어필리에이트 API' },
   { id: 'kkday', name: 'KKday', type: '여행·레저', method: 'partner_api', aliases: ['KKday', 'kkday'], note: 'KKday 파트너 API' },
+  { id: 'naverplace', name: '네이버플레이스', type: '여행·레저', method: 'unavailable', aliases: ['네이버플레이스', '네이버 예약', '플레이스'], note: 'PC 버전에서 등록 링크 가격 확인' },
   { id: 'etc', name: '기타 판매처', type: '기타', method: 'naver_api', aliases: [], note: '블로그·카페 등 기타 판매처' },
 ];
 
@@ -45,6 +46,7 @@ const DOMAINS: [RegExp, ChannelId][] = [
   [/(^|\.)yanolja\.com$/, 'yanolja'], [/(^|\.)(yeogi\.com|goodchoice\.kr)$/, 'yeogi'], [/(^|\.)klook\.com$/, 'klook'],
   [/(^|\.)kkday\.com$/, 'kkday'], [/(^|\.)(gift\.kakao\.com|store\.kakao\.com)$/, 'kakao'],
   [/^(smartstore|brand|shopping|search\.shopping)\.naver\.com$/, 'naver'],
+  [/^(map|place|pcmap\.place|booking|m\.place|m\.booking)\.naver\.com$/, 'naverplace'], [/^naver\.me$/, 'naverplace'],
 ];
 
 /** 판매 페이지 URL의 도메인 → 채널 ID (블로그·카페 등은 null) */
@@ -71,5 +73,5 @@ export function resolveChannelFromMall(mallName: string): ChannelId {
 const S = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 export const CHANNEL_COLORS: Record<ChannelId, string> = {
   gmarket: S[0], auction: S[1], '11st': S[7], naver: S[5], coupang: S[3], tmon: S[6], wemakeprice: S[4],
-  kakao: S[3], ssg: S[2], lotteon: S[7], interpark: S[6], yanolja: S[4], yeogi: S[2], klook: S[1], kkday: S[2], etc: '#8a94a6',
+  kakao: S[3], ssg: S[2], lotteon: S[7], interpark: S[6], yanolja: S[4], yeogi: S[2], klook: S[1], kkday: S[2], naverplace: S[0], etc: '#8a94a6',
 };

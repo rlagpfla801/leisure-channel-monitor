@@ -1,6 +1,6 @@
 export type ChannelId =
   | 'gmarket' | 'auction' | '11st' | 'naver' | 'coupang' | 'tmon' | 'wemakeprice'
-  | 'kakao' | 'ssg' | 'lotteon' | 'interpark' | 'yanolja' | 'yeogi' | 'klook' | 'kkday' | 'etc';
+  | 'kakao' | 'ssg' | 'lotteon' | 'interpark' | 'yanolja' | 'yeogi' | 'klook' | 'kkday' | 'naverplace' | 'etc';
 
 /** 채널 수집 방식 */
 export type CollectMethod =

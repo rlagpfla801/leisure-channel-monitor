@@ -2,6 +2,7 @@ import { anyCollectorReady, collectorStatuses } from './collectors';
 import { getHistory, getListings, getSettings, getTargets, supabaseEnabled } from './store';
 import { isLocal, localKeyStatus } from './local';
 import { exposureListings } from './exposure/to-listings';
+import { priceLinkListings } from './pricewatch/to-listings';
 
 export async function loadAll() {
   const [allListings, allHistory, targets, settings] = await Promise.all([getListings(), getHistory(), getTargets(), getSettings()]);
@@ -14,8 +15,10 @@ export async function loadAll() {
   if (local) {
     // 노출 모니터링(Playwright)으로 실제 페이지에서 확인한 상품·가격도 가격 화면에 반영
     const x = await exposureListings(settings).catch(() => ({ listings: [], history: [] }));
-    listings = [...x.listings, ...listings];
-    history = [...history, ...x.history];
+    // 사용자가 등록한 사이트별 링크에서 확인한 판매가
+    const p = await priceLinkListings().catch(() => ({ listings: [], history: [] }));
+    listings = [...p.listings, ...x.listings, ...listings];
+    history = [...history, ...x.history, ...p.history];
   }
   return {
     listings, history, targets, settings,
