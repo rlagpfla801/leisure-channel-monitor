@@ -106,7 +106,6 @@ async function main() {
     say('      · 회사망에서 10분 넘게 진행이 없으면 다른 인터넷(휴대폰 핫스팟 등)으로 다시 실행해 주세요.');
     const args = ['install', '--no-audit', '--no-fund', '--loglevel=http', '--fetch-timeout=60000', '--fetch-retries=5'];
     if (!run(npm, args, 20 * 60 * 1000)) {
-      say('· 설치가 중간에 실패해 한 번 더 시도합니다...');
       if (!fs.existsSync(path.join(ROOT, 'node_modules', 'next'))) { say('npm install 실패. 인터넷 연결(회사망 차단 여부)을 확인하고 다시 실행해 주세요. 이 창을 캡처해 보내 주셔도 됩니다.'); process.exit(1); }
       say('· 설치에 실패했지만 기존 프로그램이 있어 그대로 실행합니다.');
     }
