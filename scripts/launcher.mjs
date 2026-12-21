@@ -101,8 +101,14 @@ async function main() {
   stopOldServer();
   const needsInstall = !fs.existsSync(path.join(ROOT, 'node_modules', 'playwright')) || fs.existsSync(path.join(ROOT, 'local-data', '.needs-install'));
   if (needsInstall) {
-    say('[1/3] 필요한 프로그램 설치 중 (처음 또는 업데이트 후 1회, 몇 분 걸려요)...');
-    if (!run(npm, ['install'])) { say('npm install 실패. 인터넷 연결을 확인하고 다시 실행해 주세요.'); process.exit(1); }
+    say('[1/3] 필요한 프로그램 설치 중 (처음 또는 업데이트 후 1회, 3~10분 걸려요)...');
+    say('      · 내려받는 파일 이름이 계속 올라가면 정상입니다. 화면이 멈춰 보이면 이 창을 클릭한 뒤 Enter 키를 한 번 눌러 주세요.');
+    say('      · 회사망에서 10분 넘게 진행이 없으면 다른 인터넷(휴대폰 핫스팟 등)으로 다시 실행해 주세요.');
+    const args = ['install', '--no-audit', '--no-fund', '--loglevel=http', '--fetch-timeout=60000', '--fetch-retries=5'];
+    if (!run(npm, args)) {
+      say('· 설치가 중간에 실패해 한 번 더 시도합니다...');
+      if (!run(npm, args)) { say('npm install 실패. 인터넷 연결(회사망 차단 여부)을 확인하고 다시 실행해 주세요. 이 창을 캡처해 보내 주셔도 됩니다.'); process.exit(1); }
+    }
     fs.rmSync(path.join(ROOT, 'local-data', '.needs-install'), { force: true });
   }
   say('[2/3] 수집용 브라우저(Chromium) 확인...');
