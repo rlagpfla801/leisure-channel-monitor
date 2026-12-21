@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import { NextResponse } from 'next/server';
 import { SHOT_DIR, isLocalRuntime, readDb, updateDb, applyRun } from '@/lib/exposure/store';
 import type { CollectRun, PageRun, SeenItem } from '@/lib/exposure/types';
+import { pushToWeb } from '@/lib/sync-client';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -53,7 +54,8 @@ export async function POST(req: Request) {
     }
     run.finishedAt = new Date().toISOString();
     await updateDb((d) => applyRun(d, run));
-    return NextResponse.json({ ok: true, run });
+    const web = await pushToWeb('노출 수집').catch(() => null);
+    return NextResponse.json({ ok: true, run, web });
   } catch (e) {
     const msg = (e as Error).message;
     const hint = /Executable doesn't exist|playwright install/i.test(msg) ? ' → 수집용 브라우저가 설치되지 않았습니다. 홈페이지_실행 파일로 다시 실행하세요.' : /Cannot find (module|package) 'playwright'/i.test(msg) ? ' → npm install 이 필요합니다. 홈페이지_실행 파일로 다시 실행하세요.' : '';

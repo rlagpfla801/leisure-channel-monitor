@@ -10,7 +10,7 @@ import type { ExposureDay, SalesDb } from '@/lib/sales/types';
 
 const TY = '#1e61f0';
 const LY = '#9aa3ae';
-type Resp = { local: boolean; sales: SalesDb | null; exposureDays: ExposureDay[] };
+type Resp = { local: boolean; sales: SalesDb | null; exposureDays: ExposureDay[]; shared?: boolean; locked?: boolean; passwordSet?: boolean; hasSales?: boolean; syncedAt?: string | null };
 
 /** 판매 파일의 채널·일정 이름 → 노출 모니터링 채널 이름 */
 const CH_MAP: Record<string, string[]> = {
@@ -41,7 +41,16 @@ export default function SalesSection() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ t: 'ok' | 'err'; s: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const load = useCallback(async () => setD(await (await fetch('/api/sales', { cache: 'no-store' })).json()), []);
+  const [pw, setPw] = useState('');
+  const load = useCallback(async () => {
+    const saved = typeof window !== 'undefined' ? sessionStorage.getItem('teamPw') ?? '' : '';
+    setD(await (await fetch('/api/sales', { cache: 'no-store', headers: saved ? { 'x-team-password': saved } : {} })).json());
+  }, []);
+  async function unlock() {
+    sessionStorage.setItem('teamPw', pw);
+    const j: Resp = await (await fetch('/api/sales', { cache: 'no-store', headers: { 'x-team-password': pw } })).json();
+    if (j.locked) { setMsg({ t: 'err', s: '팀 비밀번호가 맞지 않습니다.' }); sessionStorage.removeItem('teamPw'); } else { setMsg(null); setD(j); }
+  }
   useEffect(() => { load(); }, [load]);
 
   async function upload(f: File) {
@@ -75,7 +84,17 @@ export default function SalesSection() {
   );
 
   if (!d) return <div className="card mt">{header}<p className="small muted">불러오는 중…</p></div>;
-  if (!d.local) return <div className="card mt">{header}<p className="small muted">내부 판매 데이터는 PC에서 실행한 홈페이지에서만 올리고 볼 수 있습니다. 웹 배포판에는 매출 자료를 올리지 않습니다.</p></div>;
+  if (!d.local && !d.hasSales) return <div className="card mt">{header}<p className="small muted">아직 PC 버전에서 공유한 판매 실적이 없습니다. 판매 파일은 PC 버전에서 올리면 웹으로 함께 전송됩니다.</p></div>;
+  if (!d.local && d.locked) return (
+    <div className="card mt">{header}
+      {msg && <div className="sample-banner">{msg.s}</div>}
+      {d.passwordSet ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <span className="small muted">내부 매출 자료라 팀 비밀번호가 필요합니다.</span>
+        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && unlock()} placeholder="팀 비밀번호" style={{ height: 32, border: '1px solid var(--line)', borderRadius: 7, padding: '0 10px' }} />
+        <button className="btn primary" onClick={unlock}>보기</button>
+      </div> : <p className="small muted" style={{ margin: 0 }}>웹 버전에 팀 비밀번호(TEAM_PASSWORD)가 설정되지 않아 판매 실적은 웹에서 열 수 없습니다.</p>}
+    </div>
+  );
   if (!s || !calc) return (
     <div className="card mt">{header}
       {msg && <div className="sample-banner" style={msg.t === 'ok' ? okStyle : undefined}>{msg.s}</div>}
@@ -172,7 +191,7 @@ export default function SalesSection() {
       </div>
 
       <p className="small muted" style={{ marginBottom: 0 }}>
-        매출·수량은 올린 파일 값 그대로이며 {s.note ? `${s.note}. ` : ''}노출수·클릭수·전환율은 채널에서 제공받지 않아 계산하지 않습니다. 노출과 매출을 나란히 놓은 것은 같은 날짜의 사실 비교이며, 노출이 매출을 만들었다는 뜻은 아닙니다. 판매 데이터는 이 PC의 local-data 폴더에만 저장됩니다.
+        매출·수량은 올린 파일 값 그대로이며 {s.note ? `${s.note}. ` : ''}노출수·클릭수·전환율은 채널에서 제공받지 않아 계산하지 않습니다. 노출과 매출을 나란히 놓은 것은 같은 날짜의 사실 비교이며, 노출이 매출을 만들었다는 뜻은 아닙니다. {d.local ? '판매 데이터는 이 PC의 local-data 폴더에 저장되고, 웹 공유를 켠 경우 팀 비밀번호로 보호된 웹 화면에도 전송됩니다.' : `PC 버전에서 ${d.syncedAt ? new Date(d.syncedAt).toLocaleString('ko-KR') : ''}에 보낸 데이터입니다.`}
       </p>
     </div>
   );

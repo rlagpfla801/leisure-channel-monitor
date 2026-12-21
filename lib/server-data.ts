@@ -3,16 +3,21 @@ import { getHistory, getListings, getSettings, getTargets, supabaseEnabled } fro
 import { isLocal, localKeyStatus } from './local';
 import { exposureListings } from './exposure/to-listings';
 import { priceLinkListings } from './pricewatch/to-listings';
+import { getSnapshot } from './snapshot';
 
 export async function loadAll() {
   const [allListings, allHistory, targets, settings] = await Promise.all([getListings(), getHistory(), getTargets(), getSettings()]);
   // 수집 API가 연결되면 샘플 데이터는 숨기고 실제 수집분만 보여줍니다 (숫자가 섞이지 않도록)
   // PC 실행(로컬)에서는 샘플을 절대 쓰지 않습니다
   const local = isLocal();
-  const live = anyCollectorReady() || local;
+  // 웹 버전: PC에서 공유한 데이터가 있으면 샘플 대신 그 데이터를 표시
+  const snap = local ? null : await getSnapshot();
+  const shared = !!snap;
+  if (snap?.settings) Object.assign(settings, snap.settings);
+  const live = anyCollectorReady() || local || shared;
   let listings = live ? allListings.filter((l) => l.origin === 'live') : allListings;
   let history = live ? allHistory.filter((h) => h.origin === 'live') : allHistory;
-  if (local) {
+  if (local || shared) {
     // 노출 모니터링(Playwright)으로 실제 페이지에서 확인한 상품·가격도 가격 화면에 반영
     const x = await exposureListings(settings).catch(() => ({ listings: [], history: [] }));
     // 사용자가 등록한 사이트별 링크에서 확인한 판매가
@@ -25,6 +30,10 @@ export async function loadAll() {
     statuses: collectorStatuses(),
     liveReady: live,
     local,
+    shared,
+    syncedAt: snap?.syncedAt ?? null,
+    /** PC 수집 데이터 기준 화면 (PC 실행 또는 웹 공유본) */
+    pcData: local || shared,
     localKeys: local ? localKeyStatus() : [],
     db: supabaseEnabled() ? 'supabase' : local ? 'local' : 'memory',
     envCheck: envCheck(),

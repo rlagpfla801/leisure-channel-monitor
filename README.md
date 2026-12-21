@@ -121,3 +121,9 @@ supabase/schema.sql  DB 스키마
 - [가격 수집 설정] 맨 위에서 채널(야놀자·롯데ON·쿠팡·네이버플레이스·G마켓 등)·시설·링크를 등록하고 [가격 수집]을 누릅니다.
 - 가격은 JSON-LD → 메타 정보 → 화면의 큰 가격 순으로 찾고, 목록 페이지는 시설명이 들어간 상품만 남깁니다. iframe(네이버플레이스) 안도 확인합니다.
 - 결과는 `local-data/price-links.json`에 저장되고 대시보드·경쟁시설·우리 시설·가격 변동 이력에 반영됩니다. 가격을 못 찾으면 값을 만들지 않습니다.
+
+### 팀 공유 (웹 버전 자동 반영)
+1. Vercel 프로젝트 > Storage > Create > **Blob** 만들고 이 프로젝트에 연결 (BLOB_READ_WRITE_TOKEN 자동 추가)
+2. Vercel 프로젝트 > Settings > Environment Variables 에 `SYNC_TOKEN`(공유 비밀번호), `TEAM_PASSWORD`(판매 실적 열람 비밀번호) 추가 후 Redeploy
+3. PC 버전 [가격 수집 설정 > 팀 공유]에 같은 SYNC_TOKEN 입력 → 저장
+- 이후 노출 수집·가격 수집·판매 파일 업로드가 끝날 때마다 웹에 자동 반영됩니다. 화면 캡처는 웹으로 보내지 않습니다.

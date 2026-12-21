@@ -16,7 +16,7 @@ import { SampleBanner, Stat } from '../ui';
 
 const EXAMPLES = ['캐리비안베이', '롯데월드 어드벤처', '에버랜드', '서울랜드', '비발디파크 오션월드', '웅진플레이도시', '테르메덴', '아쿠아필드'];
 
-export default function CompetitorView({ listings, history, settings, liveReady, local }: AllData) {
+export default function CompetitorView({ listings, history, settings, liveReady, pcData: local }: AllData) {
   const chips = local && settings.competitorFacilities.length ? settings.competitorFacilities : EXAMPLES;
   const [q, setQ] = useState(settings.competitorFacilities[0] ?? '캐리비안베이');
   const [facility, setFacility] = useState('');

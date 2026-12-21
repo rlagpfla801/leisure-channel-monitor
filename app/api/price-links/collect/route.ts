@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server';
 import { SHOT_DIR, isLocalRuntime, readDb } from '@/lib/exposure/store';
 import { readPw, updatePw } from '@/lib/pricewatch/store';
 import type { PriceResult, PriceRun } from '@/lib/pricewatch/types';
+import { pushToWeb } from '@/lib/sync-client';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -49,7 +50,8 @@ export async function POST(req: Request) {
     }
     run.finishedAt = new Date().toISOString();
     await updatePw((db) => { db.runs.unshift(run); });
-    return NextResponse.json({ ok: true, run });
+    const web = await pushToWeb('가격 수집').catch(() => null);
+    return NextResponse.json({ ok: true, run, web });
   } catch (e) {
     const msg = (e as Error).message;
     const hint = /Executable doesn't exist|playwright install/i.test(msg) ? ' → 수집용 브라우저가 설치되지 않았습니다. 홈페이지_실행 파일로 다시 실행하세요.' : '';

@@ -8,6 +8,7 @@ const FILE = path.join(DATA_DIR, 'price-links.json');
 const MAX_RUNS = 90;
 
 export async function readPw(): Promise<PriceWatchDb> {
+  if (process.env.VERCEL) { const { getSnapshot } = await import('../snapshot'); return (await getSnapshot())?.price ?? { version: 1, links: [], runs: [] }; }
   try { return JSON.parse(await fs.readFile(FILE, 'utf8')) as PriceWatchDb; } catch { return { version: 1, links: [], runs: [] }; }
 }
 

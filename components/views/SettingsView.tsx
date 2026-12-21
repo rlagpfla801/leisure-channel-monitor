@@ -6,6 +6,7 @@ import { CHANNELS, METHOD_LABEL, channelName } from '@/lib/channels';
 import type { AllData } from '@/lib/server-data';
 import type { ChannelId } from '@/lib/types';
 import PriceLinksPanel from '../PriceLinksPanel';
+import WebSyncPanel from '../WebSyncPanel';
 
 const ENV = [
   { k: 'NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY', d: 'DB 저장 (상품·가격 이력·설정)', link: 'https://supabase.com/dashboard' },
@@ -37,6 +38,7 @@ export default function SettingsView({ settings, statuses, db, liveReady, envChe
       <div className="topbar"><div><h1>모니터링 설정</h1><p>모니터링 대상 시설·채널, 수집 주기, API 연결 상태를 관리합니다.</p></div>
         <button className="btn primary" onClick={save}><Save size={15} />설정 저장</button></div>
       {msg && <div className="sample-banner" style={{ background: 'var(--good-bg)', borderColor: '#a7f3d0', color: 'var(--good)' }}>{msg}</div>}
+      {local && <WebSyncPanel />}
       {local && <PriceLinksPanel facilities={[...settings.facilities, ...settings.competitorFacilities]} />}
       {local && (
         <div className="card guide">

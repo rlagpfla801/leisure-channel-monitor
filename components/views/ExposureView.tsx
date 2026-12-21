@@ -6,7 +6,7 @@ import InsightPanel from '../InsightPanel';
 import type { ExposureInsight } from '@/lib/exposure/insights';
 import type { CollectRun, Exposure, ExposureDb, PageRun, PageType, WatchTarget } from '@/lib/exposure/types';
 
-type Data = ExposureDb & { insights: ExposureInsight[]; local: boolean };
+type Data = ExposureDb & { insights: ExposureInsight[]; local: boolean; shared?: boolean; syncedAt?: string | null };
 const OWN = '#1e61f0';
 const COMP = '#f47230';
 const PAGE_TYPES: PageType[] = ['메인', '카테고리', '특가', '기획전', '여행', '기타'];
@@ -54,17 +54,18 @@ export default function ExposureView() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span className="small muted">최종 수집 {fmt(last?.finishedAt)}</span>
           <a className="btn" href="/api/exposure/export"><Download size={15} />엑셀</a>
-          <select value={scope} onChange={(e) => setScope(e.target.value as typeof scope)} style={{ height: 32, border: '1px solid var(--line)', borderRadius: 7, padding: '0 8px', fontSize: 13 }} title="수집 범위">
+          {d.local && <><select value={scope} onChange={(e) => setScope(e.target.value as typeof scope)} style={{ height: 32, border: '1px solid var(--line)', borderRadius: 7, padding: '0 8px', fontSize: 13 }} title="수집 범위">
             <option value="all">전체 URL ({d.targets.filter((t) => t.enabled).length}개)</option>
             <option value="cq">경쟁사 검색만 ({d.targets.filter((t) => t.enabled && t.id.startsWith('t-cq-')).length}개)</option>
             <option value="base">경쟁사 검색 제외 ({d.targets.filter((t) => t.enabled && !t.id.startsWith('t-cq-')).length}개)</option>
           </select>
-          <button className="btn primary" onClick={collect} disabled={busy || !d.local}>{busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}{busy ? '수집 중… (브라우저 창을 닫지 마세요)' : '데이터 수집'}</button>
+          <button className="btn primary" onClick={collect} disabled={busy || !d.local}>{busy ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}{busy ? '수집 중… (브라우저 창을 닫지 마세요)' : '데이터 수집'}</button></>}
         </div>
       </div>
-      {!d.local && <div className="sample-banner"><AlertTriangle size={14} /> 이 화면의 수집 기능은 PC에서 실행한 홈페이지에서만 동작합니다. 폴더의 <b>&nbsp;홈페이지_실행&nbsp;</b> 파일로 실행해 주세요. (웹 배포판은 브라우저를 띄울 수 없습니다)</div>}
+      {!d.local && d.shared && <div className="sample-banner" style={{ background: 'var(--soft)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}><Globe size={14} /> 팀 공유용 웹 화면입니다. PC 버전에서 {fmt(d.syncedAt)}에 보낸 최신 데이터를 보여줍니다. 수집·URL 설정은 PC 버전에서 합니다.</div>}
+      {!d.local && !d.shared && <div className="sample-banner"><AlertTriangle size={14} /> 이 화면의 수집 기능은 PC에서 실행한 홈페이지에서만 동작합니다. 폴더의 <b>&nbsp;홈페이지_실행&nbsp;</b> 파일로 실행해 주세요. (웹 배포판은 브라우저를 띄울 수 없습니다)</div>}
       {msg && <div className="sample-banner" style={msg.t === 'ok' ? { background: 'var(--good-bg)', borderColor: '#a7f3d0', color: 'var(--good)' } : undefined}>{msg.s}</div>}
-      <div className="seg" style={{ marginBottom: 16, marginLeft: 0 }}>{TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="seg" style={{ marginBottom: 16, marginLeft: 0 }}>{TABS.filter((t) => d.local || t !== 'URL·키워드·필터 설정').map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === '종합 현황' && <Overview d={d} />}
       {tab === '채널·구좌' && <Channels d={d} />}
       {tab === '경쟁사' && <Competitors d={d} />}

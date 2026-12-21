@@ -103,6 +103,12 @@ export const isLocalRuntime = () => !process.env.VERCEL;
 let lock: Promise<unknown> = Promise.resolve();
 
 export async function readDb(): Promise<ExposureDb> {
+  // 웹 버전: PC에서 보내 준 최신 데이터
+  if (!isLocalRuntime()) {
+    const { getSnapshot } = await import('../snapshot');
+    const snap = await getSnapshot();
+    return snap?.exposure ?? { version: 1, seedVersion: SEED_VERSION, targets: [], keywords: DEFAULT_KEYWORDS, filter: DEFAULT_FILTER, runs: [], exposures: [] };
+  }
   try {
     const db = JSON.parse(await fs.readFile(DB_FILE, 'utf8')) as ExposureDb;
     db.keywords ??= DEFAULT_KEYWORDS;

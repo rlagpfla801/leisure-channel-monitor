@@ -3,12 +3,21 @@ import { isLocalRuntime, readDb } from '@/lib/exposure/store';
 import { parseSalesFile } from '@/lib/sales/parse';
 import { exposureByDay, readSales, writeSales } from '@/lib/sales/store';
 import type { SalesDb } from '@/lib/sales/types';
+import { checkTeamPassword, getSnapshot } from '@/lib/snapshot';
+import { pushToWeb } from '@/lib/sync-client';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET() {
-  if (!isLocalRuntime()) return NextResponse.json({ local: false, sales: null, exposureDays: [] });
+export async function GET(req: Request) {
+  if (!isLocalRuntime()) {
+    // 웹 버전: PC에서 공유한 판매 실적은 팀 비밀번호를 넣어야 보임
+    const snap = await getSnapshot();
+    const base = { local: false, shared: !!snap, syncedAt: snap?.syncedAt ?? null, hasSales: !!snap?.sales, passwordSet: !!process.env.TEAM_PASSWORD };
+    if (!snap?.sales) return NextResponse.json({ ...base, sales: null, exposureDays: [] });
+    if (!checkTeamPassword(req.headers.get('x-team-password'))) return NextResponse.json({ ...base, locked: true, sales: null, exposureDays: [] });
+    return NextResponse.json({ ...base, sales: snap.sales, exposureDays: exposureByDay(snap.exposure) });
+  }
   const [sales, db] = await Promise.all([readSales(), readDb()]);
   return NextResponse.json({ local: true, sales, exposureDays: exposureByDay(db) });
 }
@@ -40,7 +49,8 @@ export async function POST(req: Request) {
       fileName: file.name,
     };
     await writeSales(next);
-    return NextResponse.json({ ok: true, found: r.found, daily: daily.length, channels: channels.length, kept: { daily: !r.daily.length && !!prev?.daily?.length, channels: !r.channels.length && !!prev?.channels?.length } });
+    const web = await pushToWeb('판매 파일 반영').catch(() => null);
+    return NextResponse.json({ ok: true, found: r.found, daily: daily.length, channels: channels.length, kept: { daily: !r.daily.length && !!prev?.daily?.length, channels: !r.channels.length && !!prev?.channels?.length }, web });
   } catch (e) {
     return NextResponse.json({ error: `파일을 읽지 못했습니다: ${(e as Error).message}` }, { status: 422 });
   }
