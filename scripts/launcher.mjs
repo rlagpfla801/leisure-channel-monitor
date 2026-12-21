@@ -20,6 +20,10 @@ const KEEP = new Set(['local-data', 'node_modules', '.next', '.git', '.env', '.e
 const isWin = process.platform === 'win32';
 const npm = isWin ? 'npm.cmd' : 'npm';
 const npx = isWin ? 'npx.cmd' : 'npx';
+// .bin 바로가기(next.cmd 등)가 없어도 되도록 패키지 실행 파일을 node로 직접 실행
+const NEXT_BIN = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
+const PW_BIN = path.join(ROOT, 'node_modules', 'playwright', 'cli.js');
+const runNode = (args, timeout) => { const r = spawnSync(process.execPath, args, { stdio: 'inherit', timeout }); return r.status === 0; };
 const say = (s) => console.log(s);
 const readVer = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
 const run = (cmd, args, timeout) => { const r = spawnSync(cmd, args, { stdio: 'inherit', shell: isWin, timeout }); return r.status === 0; };
@@ -99,29 +103,29 @@ async function main() {
     process.exit(r.status ?? 0);
   }
   stopOldServer();
-  const needsInstall = !fs.existsSync(path.join(ROOT, 'node_modules', 'playwright')) || fs.existsSync(path.join(ROOT, 'local-data', '.needs-install'));
+  const needsInstall = !fs.existsSync(PW_BIN) || !fs.existsSync(NEXT_BIN) || fs.existsSync(path.join(ROOT, 'local-data', '.needs-install'));
   if (needsInstall) {
     say('[1/3] 필요한 프로그램 설치 중 (처음 또는 업데이트 후 1회, 3~10분 걸려요)...');
     say('      · 내려받는 파일 이름이 계속 올라가면 정상입니다. 화면이 멈춰 보이면 이 창을 클릭한 뒤 Enter 키를 한 번 눌러 주세요.');
     say('      · 회사망에서 10분 넘게 진행이 없으면 다른 인터넷(휴대폰 핫스팟 등)으로 다시 실행해 주세요.');
     const args = ['install', '--no-audit', '--no-fund', '--loglevel=http', '--fetch-timeout=60000', '--fetch-retries=5'];
     if (!run(npm, args, 20 * 60 * 1000)) {
-      if (!fs.existsSync(path.join(ROOT, 'node_modules', 'next'))) { say('npm install 실패. 인터넷 연결(회사망 차단 여부)을 확인하고 다시 실행해 주세요. 이 창을 캡처해 보내 주셔도 됩니다.'); process.exit(1); }
+      if (!fs.existsSync(NEXT_BIN) || !fs.existsSync(PW_BIN)) { say('npm install 실패. 인터넷 연결(회사망 차단 여부)을 확인하고 다시 실행해 주세요. 이 창을 캡처해 보내 주셔도 됩니다.'); process.exit(1); }
       say('· 설치에 실패했지만 기존 프로그램이 있어 그대로 실행합니다.');
     }
     fs.rmSync(path.join(ROOT, 'local-data', '.needs-install'), { force: true });
   }
   say('[2/3] 수집용 브라우저(Chromium) 확인...');
-  if (!run(npx, ['playwright', 'install', 'chromium'], 120000)) say('· 수집용 Chromium을 받지 못했습니다 (회사망 등). PC에 설치된 Edge 브라우저로 수집합니다.');
+  if (!runNode([PW_BIN, 'install', 'chromium'], 120000)) say('· 수집용 Chromium을 받지 못했습니다 (회사망 등). PC에 설치된 Edge 브라우저로 수집합니다.');
   const ver = readVer('VERSION');
   if (readVer(path.join('.next', 'app-version.txt')) !== ver) {
     say('[3/3] 새 버전 화면 준비 중 (1~2분)...');
-    if (!run(npm, ['run', 'build'])) { say('빌드 실패. 이 창의 오류 내용을 캡처해 보내 주세요.'); process.exit(1); }
+    if (!runNode([NEXT_BIN, 'build'])) { say('빌드 실패. 이 창의 오류 내용을 캡처해 보내 주세요.'); process.exit(1); }
     fs.writeFileSync(path.join('.next', 'app-version.txt'), ver);
   }
   say(`\n홈페이지: ${URL_OPEN}\n이 창을 닫으면 홈페이지도 꺼집니다. 쓰는 동안 열어 두세요.\n`);
   setTimeout(openBrowser, 3500);
-  const srv = spawn(npx, ['next', 'start', '-p', String(PORT)], { stdio: 'inherit', shell: isWin });
+  const srv = spawn(process.execPath, [NEXT_BIN, 'start', '-p', String(PORT)], { stdio: 'inherit' });
   srv.on('exit', (c) => process.exit(c ?? 0));
 }
 
