@@ -22,7 +22,7 @@ const npm = isWin ? 'npm.cmd' : 'npm';
 const npx = isWin ? 'npx.cmd' : 'npx';
 const say = (s) => console.log(s);
 const readVer = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
-const run = (cmd, args) => { const r = spawnSync(cmd, args, { stdio: 'inherit', shell: isWin }); return r.status === 0; };
+const run = (cmd, args, timeout) => { const r = spawnSync(cmd, args, { stdio: 'inherit', shell: isWin, timeout }); return r.status === 0; };
 
 function token() {
   const t = readVer(path.join(ROOT, 'local-data', 'github-token.txt'));
@@ -105,14 +105,15 @@ async function main() {
     say('      · 내려받는 파일 이름이 계속 올라가면 정상입니다. 화면이 멈춰 보이면 이 창을 클릭한 뒤 Enter 키를 한 번 눌러 주세요.');
     say('      · 회사망에서 10분 넘게 진행이 없으면 다른 인터넷(휴대폰 핫스팟 등)으로 다시 실행해 주세요.');
     const args = ['install', '--no-audit', '--no-fund', '--loglevel=http', '--fetch-timeout=60000', '--fetch-retries=5'];
-    if (!run(npm, args)) {
+    if (!run(npm, args, 20 * 60 * 1000)) {
       say('· 설치가 중간에 실패해 한 번 더 시도합니다...');
-      if (!run(npm, args)) { say('npm install 실패. 인터넷 연결(회사망 차단 여부)을 확인하고 다시 실행해 주세요. 이 창을 캡처해 보내 주셔도 됩니다.'); process.exit(1); }
+      if (!fs.existsSync(path.join(ROOT, 'node_modules', 'next'))) { say('npm install 실패. 인터넷 연결(회사망 차단 여부)을 확인하고 다시 실행해 주세요. 이 창을 캡처해 보내 주셔도 됩니다.'); process.exit(1); }
+      say('· 설치에 실패했지만 기존 프로그램이 있어 그대로 실행합니다.');
     }
     fs.rmSync(path.join(ROOT, 'local-data', '.needs-install'), { force: true });
   }
   say('[2/3] 수집용 브라우저(Chromium) 확인...');
-  run(npx, ['playwright', 'install', 'chromium']);
+  if (!run(npx, ['playwright', 'install', 'chromium'], 120000)) say('· 수집용 Chromium을 받지 못했습니다 (회사망 등). PC에 설치된 Edge 브라우저로 수집합니다.');
   const ver = readVer('VERSION');
   if (readVer(path.join('.next', 'app-version.txt')) !== ver) {
     say('[3/3] 새 버전 화면 준비 중 (1~2분)...');

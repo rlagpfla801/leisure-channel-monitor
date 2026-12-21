@@ -15,7 +15,12 @@ export const BLOCK_TEXT = /접근이\s*(제한|차단)|비정상적인\s*(접근
 
 export async function launchBrowser({ headless = false } = {}) {
   const { chromium } = await import('playwright');
-  return chromium.launch({ headless });
+  // 수집용 Chromium이 없으면(회사망 등으로 설치 실패) PC에 깔린 Edge → Chrome 순서로 사용
+  try { return await chromium.launch({ headless }); }
+  catch (e) {
+    for (const channel of ['msedge', 'chrome']) { try { return await chromium.launch({ headless, channel }); } catch { /* 다음 */ } }
+    throw e;
+  }
 }
 
 export async function autoScroll(page, maxSteps = 40) {
